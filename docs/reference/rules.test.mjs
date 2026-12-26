@@ -23,8 +23,8 @@ const pass = (crew, voters, p, t) => { voters.forEach(v => { if (p.state === 'li
 // ---------- votes, delay, limits ----------
 
 test('votes needed', () => {
-  assert.deepEqual([1, 2, 3, 4, 5, 6, 9, 32].map(n => R.yesNeeded(n, 5000, 2)), [2, 2, 2, 3, 3, 4, 5, 17])
-  assert.deepEqual([2, 3, 4, 5, 6, 9, 32].map(n => R.yesNeeded(n, 6666, 2)), [2, 2, 3, 4, 4, 6, 22])
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 9, 16].map(n => R.yesNeeded(n, 5000, 2)), [2, 2, 2, 3, 3, 4, 5, 9])
+  assert.deepEqual([2, 3, 4, 5, 6, 9, 16].map(n => R.yesNeeded(n, 6666, 2)), [2, 2, 3, 4, 4, 6, 11])
   assert.equal(R.yesNeeded(7, 10000, 2), 7)
 })
 
@@ -183,8 +183,49 @@ test('everybody else can always remove one seat, even when the charter asks for 
   assert.equal(rm.need, 3)
   crew.execute(rm, pass(crew, a.slice(0, 3), rm, T0))
   assert.equal(crew.held().length, 3)
+  for (const n of [3, 5, 8]) {                             // or when min_yes is as high as the number of seats
+    const c = crewOf(n, { minYes: n }), q = c.crew.propose(c.a[0], remove(c.a[n - 1]), T0)
+    assert.equal(q.need, n - 1)
+    c.crew.execute(q, pass(c.crew, c.a, q, T0))
+  }
   const two = crewOf(2)                                    // with two seats nobody can: see MVP.md 9.1
   refused('NotEnoughSeats', () => two.crew.propose(two.a[0], remove(two.a[1]), T0))
+})
+
+test('min_yes above the number of awake seats blocks payments, but the crew can lower it', () => {
+  const { crew, a } = crewOf(5, { minYes: 4 })
+  for (let i = 0; i < 3; i++) { const p = crew.propose(a[0], pay(1n), T0 + i * DAY); a.slice(0, 3).forEach(v => crew.vote(v, p, 'yes', T0 + i * DAY)); crew.finalize(p, T0 + (i + 1) * DAY) }
+  const t = T0 + 40 * DAY
+  crew.rest(a[3], t); crew.rest(a[4], t)
+  refused('NotEnoughSeats', () => crew.propose(a[0], pay(1n), t))
+  const am = crew.propose(a[0], { kind: 'amend', charter: charter({ minYes: 2 }) }, t)
+  assert.equal(am.need, 3)
+  crew.execute(am, pass(crew, a.slice(0, 3), am, t))
+  crew.propose(a[0], pay(1n), am.readyAt)
+})
+
+test('two seats, one asleep: the other still cannot do anything alone', () => {
+  const { crew, a } = crewOf(2)
+  for (let i = 0; i < 3; i++) { const p = crew.propose(a[0], pay(1n), T0 + i * DAY); crew.vote(a[0], p, 'yes', T0 + i * DAY); crew.finalize(p, T0 + (i + 1) * DAY) }
+  crew.rest(a[1], T0 + 40 * DAY)
+  for (const act of [pay(1n), remove(a[1]), admit(agent('puppet')), { kind: 'amend', charter: charter() }, { kind: 'dissolve' }])
+    refused('NotEnoughSeats', () => crew.propose(a[0], act, T0 + 40 * DAY))
+})
+
+test('the delay follows when the number needed moves without a vote', () => {
+  const { crew, a } = crewOf(3)
+  const x = agent('x'), ad = crew.propose(a[0], admit(x), T0)
+  crew.execute(ad, pass(crew, a, ad, T0))
+  const t = ad.readyAt, p = crew.propose(a[0], pay(1n), t)
+  crew.takeSeat(x, t)
+  pass(crew, [a[0], a[1]], p, t)
+  assert.equal(p.readyAt, 0)                               // four seats: three votes needed
+  refused('StillLive', () => crew.finalize(p, t))
+  crew.leave(x)                                            // three seats again: the two votes are enough
+  refused('DelayRunning', () => crew.execute(p, t + DAY))
+  crew.finalize(p, t + HOUR)
+  assert.equal(p.readyAt, t + 13 * HOUR)
+  crew.execute(p, p.readyAt)
 })
 
 test('one guardian, one seat', () => {
@@ -254,7 +295,7 @@ test('a new charter makes every open proposal stale', () => {
 
 test('a split sets the money aside and every seat claims its own part', () => {
   const { crew, a } = crewOf(3)
-  const sh = Array(32).fill(0); sh[0] = 50; sh[1] = 30; sh[2] = 20
+  const sh = Array(R.MAX_SEATS).fill(0); sh[0] = 50; sh[1] = 30; sh[2] = 20
   const s = crew.propose(a[0], { kind: 'shares', shares: sh }, T0)
   crew.execute(s, pass(crew, a, s, T0))
   const p = crew.propose(a[0], { kind: 'split', asset: R.USDC, amount: 100_000_001n }, T0 + DAY)
@@ -269,7 +310,7 @@ test('a split sets the money aside and every seat claims its own part', () => {
 
 test('no split while nobody has shares', () => {
   const { crew, a } = crewOf(3)
-  const s = crew.propose(a[0], { kind: 'shares', shares: Array(32).fill(0) }, T0)
+  const s = crew.propose(a[0], { kind: 'shares', shares: Array(R.MAX_SEATS).fill(0) }, T0)
   crew.execute(s, pass(crew, a, s, T0))
   const p = crew.propose(a[0], { kind: 'split', asset: R.USDC, amount: 1000n }, T0 + DAY)
   refused('NoShares', () => crew.execute(p, pass(crew, a, p, T0 + DAY)))
@@ -277,7 +318,7 @@ test('no split while nobody has shares', () => {
 
 test('shares voted for one set of seats are not applied to another', () => {
   const { crew, a } = crewOf(4)
-  const p = crew.propose(a[0], { kind: 'shares', shares: Array(32).fill(1) }, T0)
+  const p = crew.propose(a[0], { kind: 'shares', shares: Array(R.MAX_SEATS).fill(1) }, T0)
   const ready = pass(crew, a.slice(0, 3), p, T0)
   crew.leave(a[3])
   refused('SeatsChanged', () => crew.execute(p, ready))
@@ -322,30 +363,32 @@ test('at least half of the seats always stay awake', () => {
   const { crew, a } = crewOf(5, { payOverBps: 5000 })
   threeMissed(crew, a.slice(0, 3), T0)
   crew.rest(a[3], T0 + 40 * DAY); crew.rest(a[4], T0 + 40 * DAY)
-  crew.seats[2].missed = 3; crew.seats[2].missedSince = T0
-  refused('TooManyResting', () => crew.rest(a[2], T0 + 40 * DAY))
-  assert.equal(crew.propose(a[0], pay(1n), T0 + 40 * DAY).need, 2)
+  threeMissed(crew, a.slice(0, 2), T0 + 40 * DAY)
+  refused('TooManyResting', () => crew.rest(a[2], T0 + 80 * DAY))
+  assert.equal(crew.propose(a[0], pay(1n), T0 + 80 * DAY).need, 2)
   crew.wake(a[4])
-  assert.equal(crew.propose(a[0], pay(1n), T0 + 40 * DAY).need, 3)
+  assert.equal(crew.propose(a[0], pay(1n), T0 + 80 * DAY).need, 3)
 })
 
 test('resting and waking never uses up the right to propose', () => {
   const { crew, a } = crewOf(3)
   const mine = [0, 1, 2].map(() => crew.propose(a[2], pay(1n), T0))
   refused('TooManyLive', () => crew.propose(a[2], pay(1n), T0))
-  crew.seats[2].state = 'resting'; crew.wake(a[2])
-  mine.forEach(p => crew.finalize(p, T0 + DAY))
+  threeMissed(crew, a.slice(0, 2), T0)
+  crew.rest(a[2], T0 + 40 * DAY); crew.wake(a[2])
+  mine.forEach(p => crew.finalize(p, T0 + 40 * DAY))
   assert.equal(crew.seats[2].live, 0)
-  crew.propose(a[2], pay(1n), T0 + DAY)
+  crew.propose(a[2], pay(1n), T0 + 40 * DAY)
 })
 
 test('one objection stops a wind up by silence, from a resting seat or from a guardian', () => {
   const { crew, a } = crewOf(3)
-  refused('CrewAwake', () => crew.startWindUp(a[0], T0 + 179 * DAY))
-  const t = T0 + 180 * DAY
+  threeMissed(crew, a.slice(0, 2), T0)
+  const t = crew.idleSince + 180 * DAY
+  refused('CrewAwake', () => crew.startWindUp(a[0], t - 1))
   refused('NoSeat', () => crew.startWindUp('wallet-of-a-stranger', t))
   const p = crew.startWindUp('wallet-a0', t)               // the guardian can start it when the agent is gone
-  crew.seats[2].state = 'resting'
+  crew.rest(a[2], t)
   crew.object(a[2], p, t + 29 * DAY)
   assert.equal(p.state, 'failed')
   refused('CrewAwake', () => crew.startWindUp(a[0], t + 30 * DAY))
@@ -400,7 +443,7 @@ test('60,000 random steps never break the money rules', () => {
   const rnd = n => { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return (x >>> 8) % n }
   for (let round = 0; round < 60; round++) {
     const { crew, a } = crewOf(3 + rnd(5), { minYes: 2 + rnd(2) })
-    const spent = [], crossed = new Map()                  // crossed: when the count last came up to what is needed
+    const spent = []
     let now = T0, extra = 0
     for (let i = 0; i < 1000 && crew.state === 'active'; i++) {
       now += rnd(4 * HOUR)
@@ -415,22 +458,22 @@ test('60,000 random steps never break the money rules', () => {
           case 4: crew.sync(who); break
           case 5: if (p) crew.finalize(p, now); break
           case 6: case 7: { const q = live.find(q => q.readyAt && now >= q.readyAt); if (!q) break
-            const yes = crew.liveYes(q), n = crew.active().length
+            const yes = crew.liveYes(q), n = crew.active().length, alone = crew.held().length === 1 && !q.action.amount
             crew.execute(q, now); executed++; kinds.add(q.action.kind)
-            assert.ok(yes >= Math.max(q.need, 2) && yes * 2 > n)
-            assert.ok(now >= crossed.get(q) + q.delay, 'paid before a full delay')
+            assert.ok(yes >= Math.max(q.need, alone ? 1 : 2) && yes * 2 > n)
+            assert.ok(now >= q.readyAt && q.readyAt >= q.createdAt + q.delay, 'paid before a full delay')
             if (q.action.amount) spent.push([now, q.action.amount])
           } break
           case 8: { const po = crew.payouts[rnd(Math.max(1, crew.payouts.length))]; if (po) crew.claim(po, who); break }
           case 9: { const r = rnd(8); if (r === 0) { const y = agent(`x${extra++}`); a.push(y); crew.propose(who, admit(y), now) }
             else if (r === 1) crew.propose(who, remove(a[rnd(a.length)]), now)
-            else if (r === 2) crew.rest(who, now); else if (r === 3) crew.wake(who); else if (r === 4) crew.takeSeat(who, now)
+            else if (r === 2) crew.rest(who, now); else if (r === 5) crew.leave(who); else if (r === 3) crew.wake(who); else if (r === 4) crew.takeSeat(who, now)
           } break
           default: if (p) for (const v of a) if (rnd(4)) {
             const was = crew.liveYes(p) >= crew.needed(p)
             try { crew.vote(v, p, rnd(9) ? 'yes' : 'no', now) } catch (e) { if (!(e instanceof R.Refused)) throw e; codes.add(e.code) }
             if (p.state !== 'live') break
-            if (!was && crew.liveYes(p) >= crew.needed(p)) crossed.set(p, now)
+            if (!was && crew.liveYes(p) >= crew.needed(p)) assert.equal(p.readyAt, now + p.delay)
           }
         }
       } catch (e) { if (!(e instanceof R.Refused)) throw e; codes.add(e.code); assert.equal(crew.balance[R.USDC], before) }

@@ -4,7 +4,7 @@
 
 export const SOL = 0
 export const USDC = 1
-export const MAX_SEATS = 32
+export const MAX_SEATS = 16
 export const MAX_LIVE = 16
 export const MAX_LIVE_PER_SEAT = 3
 export const EXECUTE_WITHIN = 7 * 86400
@@ -159,11 +159,14 @@ export class Crew {
   // ---------- proposals ----------
 
   #needFor(action) {
-    const c = this.charter, n = this.active().length, held = this.held().length
-    let yes = yesNeeded(n, VOTES[action.kind] === 'pay' ? c.payOverBps : c.rulesOverBps, 0)
+    const c = this.charter, n = this.active().length
+    const yes = yesNeeded(n, VOTES[action.kind] === 'pay' ? c.payOverBps : c.rulesOverBps, 0)
+    if (ALWAYS_MIN_YES.includes(action.kind)) return Math.max(yes, c.minYes)
     // The agent that would be removed has no vote, so never ask for more votes than the others have.
-    if (action.kind === 'remove' && this.seats[this.#find(action.agent)]?.state === 'active') yes = Math.min(yes, n - 1)
-    return Math.max(yes, ALWAYS_MIN_YES.includes(action.kind) ? c.minYes : Math.min(c.minYes, held))
+    const others = n - (action.kind === 'remove' && this.seats[this.#find(action.agent)]?.state === 'active' ? 1 : 0)
+    // A founder alone may act. From the second seat on it always takes two, and min_yes never locks a crew.
+    const floor = this.held().length === 1 ? 1 : Math.min(c.minYes, Math.max(2, others))
+    return Math.max(Math.min(yes, others), floor)
   }
   /** What the proposal needs now. It rises when seats join and never falls below the number at the start. */
   needed(p) { return Math.max(p.need, this.#needFor(p.action)) }
@@ -252,13 +255,19 @@ export class Crew {
       if (s && s.since <= p.index && !p.yes.has(k) && !p.no.has(k)) { if (!s.missed) s.missedSince = now; s.missed++ }
     }
   }
-  /** Marks a proposal that can no longer be executed. Anyone may call it. */
+  /**
+   * Brings a proposal up to date. Anyone may call it. Ends one that can no longer run. If seats joined, left
+   * or rested, the number needed may have moved without a vote: then this starts or stops the delay.
+   */
   finalize(p, now) {
     need(p.state === 'live', 'ProposalFinal')
     if (p.charterVersion !== this.charterVersion || this.state !== 'active') return this.#finish(p, 'stale', now)
     if (p.silent && this.idleSince > p.createdAt) return this.#finish(p, 'stale', now)
     if (p.readyAt && now >= p.readyAt + EXECUTE_WITHIN) return this.#finish(p, 'expired', now)
-    if (!p.silent && now >= p.votingEndsAt && this.liveYes(p) < this.needed(p)) return this.#finish(p, 'failed', now)
+    const enough = p.silent || this.liveYes(p) >= this.needed(p)
+    if (!enough && now >= p.votingEndsAt) return this.#finish(p, 'failed', now)
+    if (enough && !p.readyAt) { p.readyAt = now + p.delay; return }
+    if (!enough && p.readyAt) { p.readyAt = 0; return }
     throw new Refused('StillLive')
   }
 

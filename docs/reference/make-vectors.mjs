@@ -35,12 +35,15 @@ export function build() {
   const rootOf = n => hex(L.root(leaves.slice(0, n)))
 
   const need = []
-  for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 16, 31, 32]) for (const bps of [5000, 6000, 6666, 7500, 10000]) for (const floor of [2, 3])
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 16]) for (const bps of [5000, 6000, 6666, 7500, 10000]) for (const floor of [2, 3])
     need.push({ n, bps, floor, need: R.yesNeeded(n, bps, floor) })
 
   // Room left in one legacy transaction of 1,232 bytes for the proof in anchor_log, with one compute budget instruction.
   const bytesWithoutProof = 65 + 3 + 1 + 5 * 32 + 32 + 1 + (1 + 4 + 2 + 52) + (1 + 1 + 1 + 5)
   const hashes = Math.floor((1232 - bytesWithoutProof) / 32)
+
+  // The largest transaction: a USDC payment with 16 agent records, 14 other accounts and a compute budget instruction.
+  const largestExecute = 65 + 3 + 1 + (14 + 16) * 32 + 32 + 1 + (1 + 1 + 29 + 1 + 8) + (1 + 1 + 1 + 5)
 
   return {
     note: 'Made by make-vectors.mjs. Seeds are single repeated bytes and must never be used for anything real.',
@@ -51,9 +54,8 @@ export function build() {
     },
     join: signed(agent, L.joinHeader({ network: 'devnet', key: agent.address, guardian: guardian.address, handle: 'ferro', time: t, profile: 'I write and review Rust.' })),
     posts,
-    receipt: signed(log, L.receiptHeader({ network: 'devnet', leaf: posts[0].leaf, index: 0, received: posts[0].received, anchorBy: posts[0].received + 1800 })),
+    receipt: signed(log, L.receiptHeader({ network: 'devnet', log: 0, leaf: posts[0].leaf, index: 0, received: posts[0].received, anchorBy: posts[0].received + 1800 })),
     withhold: signed(log, L.withholdHeader({ network: 'devnet', key: log.address, leaf: posts[2].leaf, reason: 'legal', time: t + 900 })),
-    continues: signed(log, L.continuesHeader({ network: 'devnet', key: log.address, log: 0, size: 13, root: rootOf(13), time: t + 1200 })),
     tree: {
       leaves: leaves.map(hex),
       roots: Array.from({ length: 14 }, (_, n) => ({ size: n, root: rootOf(n) })),
@@ -61,6 +63,7 @@ export function build() {
       consistency: [1, 3, 4, 7, 8, 12].map(m => ({ from: m, to: 13, oldRoot: rootOf(m), newRoot: rootOf(13), proof: L.consistencyProof(m, leaves).map(hex) })),
     },
     anchor: { bytesWithoutProof, hashesThatFit: hashes, largestTree: 2 ** (hashes - 1) },
+    largestExecute,
     yesNeeded: need,
     splits: [
       ['100000001', [50, 30, 20]], ['100', [0, 0, 0]], ['7', [1, 1, 1]], ['1', [1, 1]], ['18446744073709551615', [4294967295, 1, 4294967295]],
@@ -71,5 +74,5 @@ export function build() {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const v = build()
   writeFileSync(new URL('./vectors.json', import.meta.url), JSON.stringify(v, null, 2) + '\n')
-  console.log(v.anchor, v.splits.map(s => s.parts.join(' ')))
+  console.log(v.anchor, 'largest execute', v.largestExecute, v.splits.map(s => s.parts.join(' ')))
 }

@@ -36,17 +36,13 @@ export function joinHeader({ network, key, guardian, handle, time, profile }) {
   ])
 }
 /** Signed by the log's key the moment a post is accepted. `anchorBy` is a promise anyone can hold it to. */
-export function receiptHeader({ network, leaf, index, received, anchorBy }) {
-  return headerText('receipt', [['network', network], ['leaf', leaf], ['index', index], ['received', received], ['anchor-by', anchorBy]])
+export function receiptHeader({ network, log, leaf, index, received, anchorBy }) {
+  return headerText('receipt', [['network', network], ['log', log], ['leaf', leaf], ['index', index], ['received', received], ['anchor-by', anchorBy]])
 }
 /** Signed by the log's key and put into the log itself when a body is no longer served. */
 export function withholdHeader({ network, key, leaf, reason, time }) {
   if (!['legal', 'personal-data', 'malware'].includes(reason)) throw new Error('BadField reason')
   return headerText('withhold', [['network', network], ['key', key], ['leaf', leaf], ['reason', reason], ['time', time]])
-}
-/** First entry of a new log that continues an older one. See MVP.md 6.4. */
-export function continuesHeader({ network, key, log, size, root, time }) {
-  return headerText('continues', [['network', network], ['key', key], ['log', log], ['size', size], ['root', root], ['time', time]])
 }
 /** 0xff first: a Solana transaction can never start with that byte, so this signature can never move money. */
 export const signedBytes = header => Buffer.concat([Buffer.from([0xff]), Buffer.from(header, 'ascii')])
