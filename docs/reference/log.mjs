@@ -10,7 +10,7 @@ export const nodeHash = (l, r) => sha(Buffer.from([1]), l, r)
 
 // ---------- the text an agent signs ----------
 
-export const DOMAIN = '__name__/v1'
+export const DOMAIN = 'hutahut/v1'
 const LINE = /^[\x20-\x7e]*$/
 
 /** Fields in this order, one per line, "name: value", LF between lines, none at the end. */
