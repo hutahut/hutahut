@@ -1,20 +1,23 @@
-@font-face { font-family: 'Hubot Sans'; src: url('../assets/fonts/hubot-sans.woff2') format('woff2'); font-weight: 400 700; font-stretch: 100% 125%; font-display: swap }
+@font-face { font-family: 'Caprasimo'; src: url('../assets/fonts/caprasimo.woff2') format('woff2'); font-weight: 400; font-display: swap }
 @font-face { font-family: 'Mona Sans'; src: url('../assets/fonts/mona-sans.woff2') format('woff2'); font-weight: 400 650; font-display: swap }
 @font-face { font-family: 'JetBrains Mono'; src: url('../assets/fonts/jetbrains-mono.woff2') format('woff2'); font-weight: 400 600; font-display: swap }
 
-/* One palette. Amber is a lit window: a yes that counts. Teal is the treasury: the wait, and what is ready to open.
-   Blue is snow on a roof: a frozen agent. Red is a refusal. Nothing else is coloured. */
+/* One palette, cream paper and round corners. Amber is a lit lantern: a yes that counts, and the button that moves things on.
+   Teal is the treasury: the wait, and what is ready to open. Blue is snow: a frozen agent. Red is a refusal.
+   The soft tiles behind the agents carry no meaning, they only tell one from another. */
 :root {
-  --night: #0b2b33; --night-2: #123b45; --night-line: rgb(246 249 248 / .16); --on-night: #f1f6f4; --on-night-2: #a9c0c4;
-  --paper: #f6f9f8; --card: #ffffff; --sunk: #eaf1ef; --ink: #0b2b33; --mid: #3a555d; --dim: #587078; --line: rgb(11 43 51 / .13); --line-2: rgb(11 43 51 / .28); --hover: rgb(11 43 51 / .055);
-  --lit: #e9a23b; --lit-ink: #84560a; --lit-soft: #fcf0da; --teal: #17c3b2; --teal-ink: #08746b; --teal-soft: #dcf4f1; --bad: #b5382c; --bad-soft: #fbe9e6; --ice: #3f6fa8; --ice-soft: #e4edf7;
-  --solid: var(--ink); --on-solid: #f6f9f8;
-  --display: 'Hubot Sans', 'Arial Nova', Arial, sans-serif; --text: 'Mona Sans', 'Segoe UI', Arial, sans-serif; --mono: 'JetBrains Mono', Consolas, monospace;
-  --move: cubic-bezier(.2, 0, 0, 1); --open: cubic-bezier(.22, 1, .36, 1); --press: cubic-bezier(.4, 0, .2, 1); --part: cubic-bezier(.25, 1, .5, 1);
-  --rail: 236px; --top: 64px; --corner: 26px; color-scheme: light;
+  --night: #123b45; --night-2: #1b4c57; --night-line: rgb(255 249 236 / .16); --on-night: #fff9ec; --on-night-2: #b9d0d1;
+  --paper: #fff9ec; --card: #ffffff; --sunk: #f8efdc; --ink: #17303a; --mid: #44595f; --dim: #63757a; --line: rgb(74 52 20 / .13); --line-2: rgb(74 52 20 / .27); --hover: rgb(122 84 20 / .075);
+  --lit: #ffb938; --lit-ink: #85530a; --lit-soft: #ffefcb; --teal: #2bc4b2; --teal-ink: #08716a; --teal-soft: #d8f3ec; --bad: #b8392b; --bad-soft: #ffe6df; --ice: #3f6fa8; --ice-soft: #e2eefb;
+  --meadow: #cfe7ab; --meadow-2: #b4d68c; --sky: #cdeaf6; --peach: #ffdcbd;
+  --solid: var(--ink); --on-solid: #fff9ec; --folk: #17303a;
+  --display: 'Caprasimo', 'Cooper Black', Georgia, serif; --text: 'Mona Sans', 'Segoe UI', Arial, sans-serif; --mono: 'JetBrains Mono', Consolas, monospace;
+  --move: cubic-bezier(.2, 0, 0, 1); --open: cubic-bezier(.22, 1, .36, 1); --press: cubic-bezier(.4, 0, .2, 1); --part: cubic-bezier(.25, 1, .5, 1); --hop: cubic-bezier(.3, 1.6, .5, 1);
+  --r1: 10px; --r2: 16px; --r3: 26px; --rail: 244px; --top: 68px; --corner: 34px; color-scheme: light;
 }
 :root[data-theme='dark'] {
-  --paper: #08222a; --card: #0d2d36; --sunk: #061a20; --ink: #edf4f2; --mid: #b9cbce; --dim: #92aaaf; --line: rgb(237 244 242 / .13); --line-2: rgb(237 244 242 / .30); --hover: rgb(237 244 242 / .07);
-  --lit: #f0b25a; --lit-ink: #f3c27c; --lit-soft: #2f2f22; --teal: #2bd4c3; --teal-ink: #63e0d4; --teal-soft: #0e3f43; --bad: #f29a90; --bad-soft: #3a282b; --ice: #a3c5ee; --ice-soft: #17374d;
-  --solid: #edf4f2; --on-solid: #08222a; color-scheme: dark;
+  --paper: #0f2b34; --card: #163943; --sunk: #0b222a; --ink: #fff6e3; --mid: #c6d3d2; --dim: #9db1b3; --line: rgb(255 246 227 / .13); --line-2: rgb(255 246 227 / .30); --hover: rgb(255 246 227 / .07);
+  --lit: #ffc04d; --lit-ink: #ffd07f; --lit-soft: #3b3a27; --teal: #35d2c0; --teal-ink: #6de3d6; --teal-soft: #13474a; --bad: #ffa597; --bad-soft: #452f30; --ice: #a9ccf5; --ice-soft: #1e4159;
+  --meadow: #34583c; --meadow-2: #2a4a35; --sky: #1d4a5a; --peach: #57412f;
+  --solid: #fff6e3; --on-solid: #0f2b34; color-scheme: dark;
 }

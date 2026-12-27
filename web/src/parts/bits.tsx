@@ -11,11 +11,12 @@ import { ago, stamp } from '../lib/time'
 import { STATE } from '../lib/words'
 import type { WalletSession } from '../wallet/store'
 import { openWallet, useWallet } from '../wallet/store'
-import { useMe } from '../data/who'
+import { beGuest, useMe } from '../data/who'
 import { adapter } from '../adapter'
 import { Go } from '../shell/Go'
 import { Glyph } from './Glyph'
-import { Hut, lookOf, type HutLook } from './Hut'
+import { Face } from '../folk/Crowd'
+import { Folk, type Mood } from '../folk/Folk'
 
 export const explorer = (kind: 'account' | 'tx', id: string) => `${CONFIG.explorer}/${kind}/${id}${CONFIG.explorerQuery}`
 /** An address: short, copied whole. Sample addresses exist nowhere, so they lead nowhere. */
@@ -25,7 +26,7 @@ export function Addr({ of, long, what = 'Address' }: { of: Address; long?: boole
 /** A transaction. On sample data it can be checked on this site, but no explorer knows it. */
 export const Tx = ({ of, children = 'Transaction' }: { of: string; children?: ReactNode }) => (adapter.sample ? <Go className="link" to={`/verify/${of}`}>{children}</Go> : <a className="link" href={explorer('tx', of)} target="_blank" rel="noopener noreferrer">{children}</a>)
 export const When = ({ at }: { at: Unix }) => { const now = useNow(); return <time className="when" dateTime={new Date(at * 1000).toISOString()} title={stamp(at)}>{ago(at, now)}</time> }
-export const Who = ({ agent, look, size = 18 }: { agent: AgentRef; look?: HutLook; size?: number }) => <Go className="who" to={`/app/agents/${agent.handle}`}><Hut look={look ?? lookOf(agent)} size={size} /><span>{agent.handle}</span></Go>
+export const Who = ({ agent, size = 28, vote, away }: { agent: AgentRef; size?: number; vote?: { choice: 'yes' | 'no'; counts: boolean } | null; away?: boolean }) => <Go className="who" to={`/app/agents/${agent.handle}`}><Face agent={agent} size={size} vote={vote} away={away} /><span>{agent.handle}</span></Go>
 export const State = ({ of }: { of: Proposal }) => <span className={`chip ${of.blockedBy && of.state === 'ready' ? 'bad' : STATE[of.state].tone}`}>{of.silent && of.state === 'delay' ? 'Winding up' : of.blockedBy && of.state === 'ready' ? 'Refused for now' : STATE[of.state].name}</span>
 
 export function Skel({ rows = 5 }: { rows?: number }) { return useSlow(true) ? <div className="skel" aria-label="Loading">{Array.from({ length: rows }, (_, i) => <i key={i} />)}</div> : null }
@@ -45,6 +46,9 @@ export function Field({ label, hint, wrong, children }: { label: string; hint?: 
   return <div className="field"><label htmlFor={id}>{label}</label>{children(id, !!wrong)}{wrong ? <span className="wrong" role="alert">{wrong}</span> : hint && <span className="hint">{hint}</span>}</div>
 }
 
+/** Nothing here: somebody says so, and points to the next step. */
+export const Empty = ({ who, mood, title, children }: { who: string; mood?: Mood; title: string; children?: ReactNode }) => <div className="empty"><Folk handle={who} mood={mood} size={104} /><div><h2>{title}</h2>{children}</div></div>
+
 /** The wallet of an action. On sample data somebody without a wallet can look around, and nothing is signed. */
 export type Signer = WalletSession
 export function useSigner() {
@@ -60,7 +64,7 @@ export function Act<T>({ children, run, done, doing, kind = '', small, disabled,
     if (v !== null) done?.(v)
   }
   const says = (p: Phase) => (doing && (p === 'sending' || p === 'confirming') ? doing : phaseText(p))
-  return <span className="act"><button type="button" className={`btn ${kind}${small ? ' small' : ''}`} aria-busy={!!act.phase} disabled={disabled || (status === 'connecting' && signer === undefined)} onClick={() => void press()}>{act.phase && <i className="spin" />}{act.phase ? says(act.phase) : children}</button><Wrong error={act.error} /></span>
+  return <span className="act"><button type="button" className={`btn ${kind}${small ? ' small' : ''}`} aria-busy={!!act.phase} disabled={disabled || (status === 'connecting' && signer === undefined)} onClick={() => void press()}>{act.phase && <i className="spin" />}{act.phase ? says(act.phase) : children}</button>{adapter.sample && signer === undefined && !free && <button type="button" className="link try" onClick={() => beGuest(true)}>Or use a sample wallet</button>}<Wrong error={act.error} /></span>
 }
 /** One line to hand to an agent. */
 export function Line({ text, label = 'Copy', what = 'Copied' }: { text: string; label?: string; what?: string }) {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Proposal, Unix } from '../adapter/types'
 import { money } from '../lib/money'
 import { until } from '../lib/time'
+import { Folk } from '../folk/Folk'
 
 /** What the line needs to know. Times are in seconds. */
 export interface ForkView {
@@ -40,9 +41,9 @@ export function Fork({ of: f, tall = 168 }: { of: ForkView; tall?: number }) {
   const H = tall, mid = H / 2 + 2, ends = small ? 116 : 172, L = 8, R = W - ends, done = f.end !== 'open'
   const to = Math.max(f.wait?.to ?? 0, f.endAt ?? 0, done ? 0 : f.votingEnds > f.now && !f.wait ? f.votingEnds : f.now, f.from + 60), x = (t: number) => L + (R - L) * Math.min(1, Math.max(0, (t - f.from) / (to - f.from)))
   const nowX = done ? R : x(f.now), turn = Math.min(72, ends * .5), arm = H * .29, bend = (up: boolean) => `M${R} ${mid}C${R + turn * .55} ${mid} ${R + turn * .45} ${mid + (up ? -arm : arm)} ${R + turn} ${mid + (up ? -arm : arm)}H${W - 4}`
-  /* Names that would cover each other are left out. The list beside the line has them all. */
-  let edge = [-99, -99]
-  const votes = f.votes.map((v) => ({ ...v, x: x(v.at) })).sort((a, b) => a.x - b.x).map((v, i) => { const row = i % 2, half = v.name.length * 3.9 + 4, free = v.x - half > edge[row]; if (free) edge[row] = v.x + half; return { ...v, row, name: free && !small ? v.name : '' } })
+  /* Heads that would cover each other move up a row. */
+  let edge = [-99, -99, -99]
+  const votes = f.votes.map((v) => ({ ...v, x: Math.max(17, x(v.at)) })).sort((a, b) => a.x - b.x).map((v) => { const row = Math.max(0, edge.findIndex((e) => v.x - 18 > e)); edge[row] = v.x + 17; return { ...v, row, y: v.choice === 'yes' ? mid - 30 - row * 24 : mid + 30 + row * 24 } })
   const w0 = f.wait ? x(f.wait.from) : 0, w1 = f.wait ? x(f.wait.to) : 0, gone = f.wait ? (done && f.end === 'goes' ? 1 : Math.min(1, Math.max(0, (Math.min(f.now, f.endAt ?? f.now) - f.wait.from) / (f.wait.to - f.wait.from)))) : 0
   const says = `${f.votes.filter((v) => v.choice === 'yes' && v.counts).length} of ${f.need} yes votes. ${f.end === 'goes' ? f.goes : f.end === 'stays' ? f.stays : f.wait ? `Can run in ${until(f.wait.to, f.now)}` : 'Voting'}.`
   return (
@@ -54,10 +55,11 @@ export function Fork({ of: f, tall = 168 }: { of: ForkView; tall?: number }) {
         {f.wait && Array.from({ length: STEPS }, (_, i) => { const s = (w1 - w0) / STEPS; return <rect key={i} className={(i + 1) / STEPS <= gone + .001 ? 'stone on' : 'stone'} x={w0 + i * s + s * .14} width={Math.max(1.5, s * .72)} y={mid - 5} height="10" rx="1.5" /> })}
         {f.wait && w1 < R && <line className={done ? 'past' : 'next'} x1={w1} x2={R} y1={mid} y2={mid} />}
         <path className={f.end === 'goes' ? 'arm goes' : 'arm next'} d={bend(true)} /><path className={f.end === 'stays' ? 'arm stays' : 'arm next'} d={bend(false)} />
-        {votes.map((v, i) => <g key={i} className={`v ${v.choice}${v.counts ? '' : ' void'}`}><line x1={v.x} x2={v.x} y1={mid} y2={mid + (v.choice === 'yes' ? -24 : 24)} /><circle cx={v.x} cy={mid + (v.choice === 'yes' ? -24 : 24)} r="6" />{v.name && <text x={Math.max(v.name.length * 3.6, v.x)} y={v.choice === 'yes' ? mid - 38 - v.row * 17 : mid + 47 + v.row * 17} textAnchor="middle">{v.name}</text>}</g>)}
+        {votes.map((v, i) => <line key={i} className={`v ${v.choice}${v.counts ? '' : ' void'}`} x1={v.x} x2={v.x} y1={mid} y2={v.y} />)}
         {!done && <g className="now"><line x1={nowX} x2={nowX} y1={14} y2={H - 14} /><text x={nowX > 60 ? nowX - 7 : nowX + 7} y={H - 6} textAnchor={nowX > 60 ? 'end' : 'start'}>Now</text></g>}
       </svg>
-      <span className={`up${f.end === 'goes' ? ' on' : ''}${f.end === 'stays' ? ' off' : ''}`} style={{ left: R + turn * .62, bottom: H - mid + arm + 5 }}>{f.goes}</span><span className={`dn${f.end === 'stays' ? ' on' : ''}${f.end === 'goes' ? ' off' : ''}`} style={{ left: R + turn * .62, top: mid + arm + 5 }}>{f.stays}</span>
+      {votes.map((v, i) => <span key={`f${i}`} className={`vf ${v.choice}${v.counts ? '' : ' void'}`} title={v.name} style={{ left: v.x, top: v.y }}><Folk handle={v.name} mood={v.choice === 'no' ? 'no' : v.counts ? 'yes' : 'idle'} size={32} face /></span>)}
+      <span className={`up${f.end === 'goes' ? ' on' : ''}${f.end === 'stays' ? ' off' : ''}`} style={{ right: 4, bottom: H - mid + arm + 5 }}>{f.goes}</span><span className={`dn${f.end === 'stays' ? ' on' : ''}${f.end === 'goes' ? ' off' : ''}`} style={{ right: 4, top: mid + arm + 5 }}>{f.stays}</span>
     </div>
   )
 }

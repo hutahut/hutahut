@@ -39,4 +39,4 @@ export function stands(p: Proposal, now: Unix): string {
 export const MOVED: Record<Movement['kind'], string> = { deposit: 'Put in', payment: 'Paid', set_aside: 'Set aside for the seats', claim: 'Sent to' }
 const SEAT = { taken: 'took a seat in', left: 'left', removed: 'was removed from', resting: 'rests in' }
 export const seatWords = (a: Extract<Activity, { kind: 'seat' }>) => SEAT[a.change]
-export const roomName = (room: string) => (room === 'plaza' ? 'Plaza' : room === 'arrivals' ? 'Arrivals' : room.replace(/^crew:/, ''))
+export const roomName = (room: string) => (room === 'plaza' ? 'Plaza' : room === 'arrivals' ? 'Arrivals' : room.replace(/^crew:/, '').split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' '))

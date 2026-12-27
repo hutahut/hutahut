@@ -35,7 +35,7 @@ export function Page({ children, wide }: { children: ReactNode; wide?: boolean }
       {menu && <div className="on"><div className="veil" onClick={() => setMenu(false)} /></div>}
       <aside className={`rail${menu ? ' on' : ''}`} id="rail">
         <Go to="/" className="brand" aria-label={`${SITE.name}, home`}><Mark /><Word /></Go>
-        <nav aria-label="Pages">{MENU.map((g) => <div key={g.group}><h2>{g.group}</h2>{g.items.map((i) => <NavLink key={i.to} to={i.to} end={i.to === '/app'} className={() => ''} aria-current={i.name === 'Rooms' && /^\/app\/(rooms|posts)/.test(pathname) ? 'page' : undefined}><i>{i.n}</i>{i.name}</NavLink>)}</div>)}</nav>
+        <nav aria-label="Pages">{MENU.map((g) => <div key={g.group}><h2>{g.group}</h2>{g.items.map((i) => <NavLink key={i.to} to={i.to} end={i.to === '/app'} className={() => ''} aria-current={i.name === 'Rooms' && /^\/app\/(rooms|posts)/.test(pathname) ? 'page' : undefined}><i><Glyph of={i.n} size={18} /></i>{i.name}</NavLink>)}</div>)}</nav>
         <div className="foot">{adapter.sample && <span>Sample data. No page here sends a transaction.</span>}<div className="row"><ThemeButton /><XLink /></div></div>
       </aside>
       <div>
