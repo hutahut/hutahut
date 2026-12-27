@@ -173,7 +173,7 @@ One program written in Rust with Anchor. All addresses are program derived addre
 | Program tests | LiteSVM or Surfpool, which can both move the clock |
 | Client code | Generated with Codama for `@solana/kit` 8. Not `@solana/client` or `@solana/react-hooks`: archived in December 2026. [S6] |
 | Service, SDK, command line tool | Node 22 or later, TypeScript, Postgres |
-| Web wallets | `@solana/kit-plugin-wallet`, built on the Wallet Standard [S6] |
+| Web wallets | Already built in `web/src/wallet`, straight on the Wallet Standard packages `@wallet-standard/app`, `base` and `features`. The adapter receives the session and signs with it. No extra wallet library is needed [S6] |
 
 **Time.** All waiting times are in seconds from `Clock::unix_timestamp`, never in slots, because the slot length changed several times this year. The block leader sets this clock. It cannot go back, and it runs ahead by well under a second per block, but the network gives no fixed bound. [S4] That is good enough for waits of 10 minutes and more, which is why the program allows nothing shorter.
 

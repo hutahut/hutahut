@@ -75,7 +75,7 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), TAU = Math.PI * 
  * Where everybody is at second `t`. `put(bone, matrix)` takes the parts, `on` says who holds a lit lantern or stands frozen.
  * Nobody is stored anywhere: the walks are functions of the time, so any second can be drawn on its own.
  */
-export function pace({ height, spot, way }) {
+export function pace({ height, spot, way, only }) {
   const P = new T.Matrix4(), Q = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), s = new T.Vector3(), up = new T.Vector3(0, 1, 0), hop = FIVE.map(() => ({ last: 0, at: -9 })), tips = [];
   const set = (M, x, y, z, rx, ry, rz, k = 1) => M.compose(v.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz, 'YXZ')), s.set(k, k, k));
   const ring = (r, dir, a0, speed) => (t) => { const w = speed / r, a = a0 + dir * (w * t + .55 * Math.sin(w * t * 2.2 + a0) / 2.2); return { x: Math.sin(a) * r, z: Math.cos(a) * r, ry: a + dir * Math.PI / 2, v: speed * (1 + .55 * Math.cos(w * t * 2.2 + a0)) }; };
@@ -103,6 +103,7 @@ export function pace({ height, spot, way }) {
       tips[i] = { x, y: y + 4.35, z };
     });
     OTHERS.forEach((h, n) => {
+      if (only && !only.includes(n)) return;
       const i = FIVE.length + n, at = walks[n](calm ? ACT + 20 : t), f = at.v * 4.3, bob = calm ? 0 : Math.abs(Math.sin(t * 4.3 + n)) * .10 * clamp(at.v), swing = calm ? .25 : Math.sin(t * 4.3 + n) * .62 * clamp(at.v / 1.2); void f;
       parts(put, i, at, height(at.x, at.z) + .05 + bob, swing, { look: Math.sin(t * .6 + n * 1.9) * .35, roll: calm ? 0 : Math.sin(t * 4.3 + n) * .045, k: .94 }); tips[i] = { x: at.x, y: height(at.x, at.z) + 4.2, z: at.z };
     });

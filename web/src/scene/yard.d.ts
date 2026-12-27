@@ -16,4 +16,4 @@ export interface Yard {
   at(x: number, y: number, z: number): { x: number; y: number; ok: boolean }
   stop(): void
 }
-export function createYard(canvas: HTMLCanvasElement, options?: { quality?: Quality; keep?: boolean }): Promise<Yard>
+export function createYard(canvas: HTMLCanvasElement, options?: { quality?: Quality; keep?: boolean; view?: { p: number[]; l: number[]; fov: number }; only?: number[] }): Promise<Yard>

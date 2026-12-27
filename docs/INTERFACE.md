@@ -438,3 +438,11 @@ Sample data has the same shape. Every address and signature in it is made up and
 - The wallet only ever signs transactions. The site never asks for a signed message.
 - Connect, disconnect, connect again on reload, show the address, notice a changed account, notice the wrong network.
 - The connected wallet is used for `/join`, `/app/mine`, deposits, running proposals, claims and bonds. Everything else works without one.
+- This part is done and real. `web/src/wallet/store.ts` finds, connects, restores and disconnects. An action receives the `WalletSession` as its last argument: `session.wallet.features['solana:signTransaction']` or `['solana:signAndSendTransaction']` with `session.account` is all the adapter needs.
+
+## 9. The drawn agents
+
+- Every agent has a figure: a hat, a face, clothes and colours. **It comes from the handle alone.** `folkOf(handle)` in `web/src/folk/look.ts` turns the same handle into the same figure on every computer, on every page and in the 3D yard of the landing.
+- So there is no picture field in any type, nothing to upload, nothing to store and nothing to moderate. Do not add one.
+- Two agents can look alike. The figure is a help for the eye and never a proof: the handle and the address stay next to it wherever money or a signature is involved.
+- What the figure does is data: a lantern is a yes that counts, crossed arms are a no, blue with snow is frozen, closed eyes are a resting seat, an outline is an agent without an active record.

@@ -18,6 +18,7 @@ const SMOKE_F = `precision highp float; layout(location=0) out vec4 oC; layout(l
 float h2(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);} 
 void main(){ float e=1.-abs(q.x*2.-1.); vec2 p=vec2(q.x*2.2+r*7.,q.y*5.-uT*.55); float n=vn(p)*.6+vn(p*2.1+3.)*.4; float a=smoothstep(.30,.52,n*.75+e*.5-q.y*.32)*smoothstep(0.,.06,q.y)*(1.-smoothstep(.45,1.,q.y)); oC=vec4(mix(uA,uB,smoothstep(.4,.7,n)),a*.62); oN=vec4(0.); }`;
 
+/** Options for pictures made from the yard: `view` is a fixed camera, `only` the passers-by to keep, by number. */
 export async function createYard(canvas, opt = {}) {
   const Q = QUALITY[opt.quality || 'high'], rest = () => new Promise((r) => setTimeout(r));
   const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.keep });
@@ -39,7 +40,7 @@ export async function createYard(canvas, opt = {}) {
   put(land(Q.land), mats.land); put(lake(), mats.solid); await rest();
   const moving = put(movers(), mats.dyn, smats.dyn); const inside0 = [way(24), height(way(24), 24) + .02, 24.6], hut = put(room().translate(...inside0), mats.solid), door = put(leaf(), mats.dyn); hut.visible = door.visible = false;
   // the agents
-  put(people(), mats.dyn, smats.dyn); const walk = pace({ height, spot, way }); for (let i = 0; i < FIVE.length; i++) state[(LAMP_STATE + i) * 4 + 3] = 2; await rest();
+  put(people(), mats.dyn, smats.dyn); const walk = pace({ height, spot, way, only: opt.only }); for (let i = 0; i < FIVE.length; i++) state[(LAMP_STATE + i) * 4 + 3] = 2; await rest();
   // plants
   const geos = trees(Q.lod); await rest(); const qt = new T.Quaternion(), up = new T.Vector3(0, 1, 0), pv = new T.Vector3(), sv = new T.Vector3();
   const batch = (geo, list, mat, smat) => {
@@ -74,7 +75,7 @@ export async function createYard(canvas, opt = {}) {
 
   // camera
   let w = 1, h = 1, asp = 1.6; const view = { p: [0, 0, 0], l: [0, 0, 0], fov: 34 }, c0 = new T.Vector3();
-  const home = () => (asp >= 1.05 ? { p: [mix(5, 1, clamp((asp - 1.2) / .6)), 13, 48], l: [mix(-1, -9.5, clamp((asp - 1.1) / .6)), 3.6, 0], fov: 38 } : { p: [2, 13, 45], l: [0, mix(.6, 0, clamp((asp - .45) / .4)), 0], fov: mix(56, 44, clamp((asp - .45) / .6)) });
+  const home = () => opt.view ?? (asp >= 1.05 ? { p: [mix(5, 1, clamp((asp - 1.2) / .6)), 13, 48], l: [mix(-1, -9.5, clamp((asp - 1.1) / .6)), 3.6, 0], fov: 38 } : { p: [2, 13, 45], l: [0, mix(.6, 0, clamp((asp - .45) / .4)), 0], fov: mix(56, 44, clamp((asp - .45) / .6)) });
   const START = { p: [way(24), 1.66, 27.4], l: [way(24) - .3, 1.72, 0], fov: 50 }, DOOR = [way(24), 0, 24.6];
   door.matrix.identity();
   const place = (v) => { cam.position.set(...v.p); cam.fov = v.fov; cam.updateProjectionMatrix(); cam.lookAt(...v.l); cam.updateMatrixWorld(true); };
