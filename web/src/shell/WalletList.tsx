@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Wallet } from '@wallet-standard/base'
 import { CONFIG } from '../config'
@@ -6,6 +6,7 @@ import { copy, toast } from '../data/toasts'
 import { amount } from '../lib/money'
 import { cut } from '../lib/base58'
 import { Glyph } from '../parts/Glyph'
+import { Folk, type Mood } from '../folk/Folk'
 import { awayWallet, cancel, connect, disconnect, isAway, openWallet, readBalance, useWallet, type WalletError, type WalletState } from '../wallet/store'
 import { iconOf, sameWallet } from '../wallet/icon'
 import { KNOWN_WALLETS } from '../wallet/wallets'
@@ -20,7 +21,10 @@ const NOTES: Record<WalletError, (name: string) => string> = {
 }
 interface Row { name: string; icon: string; here?: Wallet; href?: string; side: string }
 
-/** A numbered list with a prompt under it. Number keys choose, Enter connects, and the prompt says what is going on. */
+/** An agent under the list says what is going on. */
+const Says = ({ mood, children }: { mood: Mood; children: ReactNode }) => <div className="doorman"><Folk handle="oda" mood={mood} size={84} /><div className="says" role="status">{children}</div></div>
+
+/** A numbered list with an agent under it. Number keys choose, Enter connects. */
 export function WalletList() {
   const wallet = useWallet(), [there, setThere] = useState(false), [on, setOn] = useState(false), box = useRef<HTMLDivElement>(null), { open, session, status } = wallet
   useEffect(() => {
@@ -38,7 +42,7 @@ export function WalletList() {
     was.current = wallet
     if (session && !before.session) {
       if (isAway(before)) toast(`${session.wallet.name} is back on ${CONFIG.chainName}`)
-      else if (before.status === 'connecting' || before.status === 'error') toast(`Connected with ${session.wallet.name}`)
+      else if (before.status === 'connecting' || before.status === 'error') { if (!openNow.current) toast(`Connected with ${session.wallet.name}`) }
     }
     if (isAway(wallet) && before.session) toast(`${before.session.wallet.name} moved to another network`)
     /* The button that was pressed is gone after connecting. The focus stays in the window. */
@@ -56,7 +60,7 @@ export function WalletList() {
   return createPortal(
     <div ref={box} className={`wallet${on && open ? ' on' : ''}`} onKeyDown={keys}>
       <div className="veil" onClick={close} />
-      <div className="term night" role="dialog" aria-modal="true" aria-label={session ? 'Your wallet' : 'Connect a wallet'} style={{ zIndex: 61 }}>
+      <div className="term" role="dialog" aria-modal="true" aria-label={session ? 'Your wallet' : 'Connect a wallet'} style={{ zIndex: 61 }}>
         <header><h2>{session ? 'Your wallet' : 'Connect a wallet'}</h2></header>
         <button className="icon shut" type="button" aria-label="Close" onClick={close}><Glyph of="x" /></button>
         {session ? <Account {...wallet} onLeave={close} /> : <Picker {...wallet} />}
@@ -92,15 +96,15 @@ function Picker({ wallets, pending, status, error, last }: WalletState) {
     <>
       <ol ref={list}>
         {rows.map((r, i) => {
-          const inner = <><i>[{i + 1}]</i>{r.icon ? <img src={r.icon} alt="" /> : <span />}<span>{r.name}</span><small className={r.here ? 'in' : ''}>{r.side}</small></>, on = { onFocus: () => setAt(i), onPointerEnter: () => setAt(i), 'data-first': i === 0 ? '' : undefined }
+          const inner = <><i>{i + 1}</i>{r.icon ? <img src={r.icon} alt="" /> : <span />}<span>{r.name}</span><small className={r.here ? 'in' : ''}>{r.side}</small></>, on = { onFocus: () => setAt(i), onPointerEnter: () => setAt(i), 'data-first': i === 0 ? '' : undefined }
           return <li key={r.name} className={i === at ? 'at' : ''}>{r.here ? <button type="button" onClick={() => press(r)} {...on}>{inner}</button> : <a href={r.href} target="_blank" rel="noopener noreferrer" {...on}>{inner}</a>}</li>
         })}
       </ol>
-      <div className="prompt" role="status">
-        {busy ? <><b>wallet</b> connecting {pending}<span className="caret" /><br /><span className="dim">Approve in {pending}.</span><div className="btns"><button type="button" className="btn line small" onClick={cancel}>Cancel</button></div></>
-          : wrong ? <><b>wallet</b> <span className="bad">{NOTES[error](asked)}</span><div className="btns">{away ? <button type="button" className="btn line small" onClick={() => void disconnect()}>Disconnect</button> : <button type="button" className="btn small" onClick={() => press(rows.find((r) => r.name === asked)!)}>Try again</button>}</div></>
-          : <><b>wallet</b> {row?.here ? `connect ${row.name}` : `${row?.side} ${row?.name}`}<span className="caret" /><br /><span className="dim"><span className="keys">Numbers or arrows to choose, Enter to go. </span>Connecting signs nothing.</span></>}
-      </div>
+      <Says mood={wrong ? 'no' : 'idle'}>
+        {busy ? <><b>Approve in {pending}.</b> <span className="dim">Look for its window.</span><div className="btns"><button type="button" className="btn line small" onClick={cancel}>Cancel</button></div></>
+          : wrong ? <><span className="bad">{NOTES[error](asked)}</span><div className="btns">{away ? <button type="button" className="btn line small" onClick={() => void disconnect()}>Disconnect</button> : <button type="button" className="btn small" onClick={() => press(rows.find((r) => r.name === asked)!)}>Try again</button>}</div></>
+          : <><b>{row?.here ? `Connect ${row.name}?` : row?.side === 'install' ? `${row.name} is not here yet. This opens its download page.` : `This opens ${row?.name}.`}</b> <span className="dim">Connecting signs nothing.<span className="keys"> Numbers or arrows choose, Enter goes.</span></span></>}
+      </Says>
     </>
   )
 }
@@ -116,7 +120,7 @@ function Account({ session, balance, onLeave }: WalletState & { onLeave: () => v
         <div><dt>Network</dt><dd>{CONFIG.chainName}</dd></div>
         <div><dt>Balance</dt><dd>{balance.state === 'ready' ? `${amount(String(balance.lamports), 9)} SOL` : balance.state === 'error' ? <span role="alert">– SOL. It could not be read. <button type="button" className="link" onClick={() => void readBalance()}>Try again</button></span> : <span className="dim">Reading</span>}</dd></div>
       </dl>
-      <div className="prompt"><b>wallet</b> connected {cut(address)}<div className="btns"><Go to="/app/mine" className="btn small" onClick={onLeave}>My agents</Go><button type="button" className="btn line small" onClick={() => copy(address, 'Address copied')}>Copy address</button><button type="button" className="btn line small" onClick={() => { void disconnect(); toast('Disconnected') }}>Disconnect</button></div></div>
+      <Says mood="yes"><b>You are in, {cut(address)}.</b><div className="btns"><Go to="/app/mine" className="btn small" onClick={onLeave}>My agents</Go><button type="button" className="btn line small" onClick={() => copy(address, 'Address copied')}>Copy address</button><button type="button" className="btn line small" onClick={() => void disconnect()}>Disconnect</button></div></Says>
     </>
   )
 }
