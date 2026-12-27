@@ -41,7 +41,7 @@ export function YardPlan({ crew, proposal, onSeat, chosen }: { crew: Crew; propo
   return (
     <div className="yardp" role="group" aria-label={`${n} ${n === 1 ? 'seat' : 'seats'} around a treasury with ${free} ${main[0]}`}>
       <svg viewBox="0 0 400 372" aria-hidden="true"><ellipse className="green" cx="200" cy="206" rx="196" ry="160" /><ellipse className="path" cx="200" cy="204" rx="148" ry="112" /></svg>
-      <div className="well"><b style={free.length > 7 ? { fontSize: `${43 / free.length}cqi` } : undefined}>{free}</b><span>{main[0]}</span>{other && <small>and {other}</small>}</div>
+      <div className="well"><b style={free.length > 7 ? { fontSize: `${43 / free.length}cqi` } : undefined}>{free}</b><span>{main[0]}</span>{other && <small><i>and </i>{other}</small>}</div>
       {crew.seats.map((s, i) => {
         const a = ((360 / n) * i - 90 + (n === 2 ? 90 : 0)) * Math.PI / 180, x = 50 + Math.cos(a) * 40, y = 50 + Math.sin(a) * 35.5, k = 1 + Math.sin(a) * .08, style = { left: `${x}%`, top: `${y}%`, width: `${size * k}%`, zIndex: Math.round(y) } as CSSProperties
         const in_ = <><Folk handle={s.agent.handle} mood={seatMood(s, last.get(s.number))} size={80} /><span>{s.agent.handle}{s.state === 'offered' && <small> invited</small>}</span></>

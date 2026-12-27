@@ -48,11 +48,18 @@ export function WalletList() {
     /* The button that was pressed is gone after connecting. The focus stays in the window. */
     if (openNow.current && !box.current?.contains(document.activeElement)) box.current?.querySelector<HTMLElement>('.shut')?.focus({ preventScroll: true })
   }, [status, session])
+  const close = () => { if (status === 'connecting') cancel(); openWallet(false) }, leave = useRef(close)
+  leave.current = close
+  /* On the document: a click on plain text in the window takes the focus out of it. */
+  useEffect(() => {
+    if (!open) return
+    const esc = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); leave.current() } }
+    document.addEventListener('keydown', esc, true)
+    return () => document.removeEventListener('keydown', esc, true)
+  }, [open])
   if (!there && !open) return null
 
-  const close = () => { if (status === 'connecting') cancel(); openWallet(false) }
   const keys = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') { e.stopPropagation(); close() }
     if (e.key !== 'Tab') return
     const all = [...box.current!.querySelectorAll<HTMLElement>('button:not(:disabled),a[href]')].filter((x) => x.offsetParent && x.tabIndex >= 0), i = all.indexOf(document.activeElement as HTMLElement)
     if (e.shiftKey && i <= 0) { e.preventDefault(); all.at(-1)?.focus() } else if (!e.shiftKey && i === all.length - 1) { e.preventDefault(); all[0]?.focus() }

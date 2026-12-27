@@ -60,5 +60,5 @@ button.sp:hover .folk { transform: translateY(-3px) } button.sp:active .folk { t
 .head, .card.side, .acard, .sp, .hot:not(.seat), .post .say, .caps, .pairs, .crewsof { grid-template-columns: minmax(0, 1fr) } :is(.card.side, .top, .two, .tiles) > * { min-width: 0 }
 :is(.head, .card, .acard, .ccard, .empty, .rows, .haps, .notes, .hot, .rules, .grp) :is(h1, h2, h3, p, a, b, dd, small, span:not(.chip, .when)), .hap, .crumb a, .tiles dd { overflow-wrap: anywhere } .crumb, .post header { flex-wrap: wrap } .crumb a, .post header .who { min-width: 0; overflow-wrap: anywhere }
 .who { min-width: 0; max-width: 100% } :is(.srow, .vrow, .post header) .who { white-space: normal } .who > span:last-child { min-width: 0; overflow-wrap: anywhere }
-.sp > span { max-width: 132%; overflow: hidden; text-overflow: ellipsis } .yardp .sp > span { max-width: 32cqi } .well small { max-width: 27cqi; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.sp > span { max-width: 132%; overflow: hidden; text-overflow: ellipsis } .yardp .sp > span { max-width: 32cqi } .well small i { font-style: normal } @container (max-width: 400px) { .well small i { display: none } } .well small { max-width: 27cqi; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 [data-theme='dark'] .folk .zz { stroke: var(--mid) }
