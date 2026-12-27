@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { folkOf, type Look } from './look'
 
 /** idle: awake. yes: its lantern is up, the yes counts. no: arms crossed. ice: frozen by its guardian. rest: asleep. new: not in yet. */
@@ -46,7 +46,7 @@ function Face({ of: l, mood }: { of: Look; mood: Mood }) {
   const mouth = mood === 'no' ? 'M90 129Q100 121 110 129' : mood === 'ice' ? 'M84 126Q88 121 92 126T100 126T108 126T116 126' : shut ? 'M95 125Q100 129 105 125' : null
   return (
     <g>
-      {blush}{[76, 124].map(eye)}
+      {blush}<g className="eyes">{[76, 124].map(eye)}</g>
       {l.eyes === 'specs' && <g fill="none" {...line} strokeWidth={4}><circle cx={76} cy={104} r={17} /><circle cx={124} cy={104} r={17} /><path d="M93 102Q100 98 107 102" /></g>}
       {mood === 'no' && <path d="M64 90L86 95M136 90L114 95" {...line} strokeWidth={5} fill="none" />}
       {mood === 'ice' && <path d="M66 92L84 88M134 92L116 88" {...line} strokeWidth={4.4} fill="none" />}
@@ -81,7 +81,7 @@ export function Folk({ handle, mood = 'idle', size = 40, face, tile = face, clas
   const l = folkOf(handle), skin = mood === 'ice' ? '#cfe3f7' : l.skin, k = mood === 'ice' ? { ...l, skin, top: '#8fb2dc' } : l
   const box = face ? '18 -14 164 164' : '10 -14 180 246'
   return (
-    <svg className={`folk ${mood}${tile ? ' tile' : ''} ${className}`} style={tile ? { background: mood === 'ice' ? '#dbe9fa' : l.tile } : undefined} width={size} height={face ? size : Math.round(size * 246 / 180)} viewBox={box} aria-hidden="true">
+    <svg className={`folk ${mood}${tile ? ' tile' : ''}${face ? '' : ' whole'} ${className}`} style={{ '--d': `-${(l.smile * 61 % 6).toFixed(2)}s`, ...(tile ? { background: mood === 'ice' ? '#dbe9fa' : l.tile } : {}) } as CSSProperties} width={size} height={face ? size : Math.round(size * 246 / 180)} viewBox={box} aria-hidden="true">
       <g className="who-body">{(!face || mood !== 'idle') && <Body of={k} mood={mood} />}
         {face && mood === 'idle' && <path d="M58 170C58 146 76 138 100 138T142 170Z" fill={k.fit === 'bib' ? k.under : k.top} {...line} />}</g>
       <g className="who-head">

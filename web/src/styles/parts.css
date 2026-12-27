@@ -32,3 +32,9 @@
   .prow { grid-template-columns: 26px minmax(0, 1fr) auto } .prow .lights { display: none } .prow > span:nth-child(3):empty { display: none }
   .hap { grid-template-columns: 40px minmax(0, 1fr); gap: 2px 12px } .hap > .when { padding-top: 0 } .post { grid-template-columns: 38px minmax(0, 1fr); gap: 9px } .post .by .folk { width: 38px; height: 38px } .hap .when { grid-column: 2 } .cmd { grid-template-columns: minmax(0, 1fr); padding: 14px } .cmd .btn { justify-self: start }
 }
+
+/* the agents are awake: they blink, and the whole figures breathe. Asleep or frozen ones do not. */
+@media (prefers-reduced-motion: no-preference) {
+  .folk:not(.rest, .ice, .yes) .eyes { transform-box: fill-box; transform-origin: 50% 55%; animation: blink 6s var(--d) infinite } @keyframes blink { 0%, 95.5%, 100% { transform: none } 97.6% { transform: scaleY(.08) } }
+  .folk.whole:not(.ice) .who-head { animation: breathe 3s var(--d) ease-in-out infinite alternate } .folk.whole.rest .who-head { animation-duration: 4.6s } @keyframes breathe { to { transform: translateY(2.6px) } }
+}

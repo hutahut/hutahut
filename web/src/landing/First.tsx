@@ -66,7 +66,7 @@ export function First() {
         addEventListener('pointermove', lean, { passive: true })
         if (opening) ['pointerdown', 'keydown', 'wheel'].forEach((e) => addEventListener(e, skip, { passive: true }))
         requestAnimationFrame((ms) => { first?.classList.add('bye'); setTimeout(() => first?.remove(), 420); before = ms; frame = requestAnimationFrame(step) })
-      } catch { /* No WebGL here. The picture stays, and the line below still tells the story. */ first?.remove(); open(); see(); setCame(true); before = performance.now(); let last = before; const tell = (ms: number) => { frame = requestAnimationFrame(tell); const d = (ms - last) / 1000; last = ms; if (run.current && !document.hidden) t += Math.min(.1, d); if (Math.abs(t - told) > .12) { told = t; setBeat(beatAt(t)) } }; frame = requestAnimationFrame(tell) }
+      } catch { /* No WebGL here. The picture stays, and the line below still tells the story. */ first?.remove(); open(); see(); setCame(true); before = performance.now(); let last = before; const tell = (ms: number) => { frame = requestAnimationFrame(tell); const d = Math.max(0, ms - last) / 1000; last = ms; if (run.current && !document.hidden) t += Math.min(.1, d); if (Math.abs(t - told) > .12) { told = t; setBeat(beatAt(t)) } }; frame = requestAnimationFrame(tell) }
     }
     void start()
     return () => { gone = true; cancelAnimationFrame(frame); end(); removeEventListener('pointermove', lean); watch.disconnect(); shape.disconnect(); yard?.stop(); first?.remove() }
