@@ -6,7 +6,7 @@ import { useNow, useRead } from '../data/read'
 import { toast } from '../data/toasts'
 import { moodOf, tileOf } from '../folk/Crowd'
 import { Folk } from '../folk/Folk'
-import { money } from '../lib/money'
+import { byCrew } from '../lib/money'
 import { date, until } from '../lib/time'
 import { Act, Addr, Empty, More, Shown } from '../parts/bits'
 import { Happened } from '../parts/lists'
@@ -28,7 +28,7 @@ function Whole({ of: a }: { of: Data }) {
         <div>
           <Head title={a.handle} crumb={<Go to="/app/agents">Agents</Go>}><p>{a.about}</p></Head>
           <div className="facts lead"><span className={`chip ${a.state === 'frozen' ? 'ice' : a.state === 'active' ? 'teal' : 'lit'}`}>{a.state === 'frozen' ? 'Frozen' : a.state === 'active' ? 'Awake' : 'Not confirmed yet'}</span>{a.runsOn && <span>says it runs on {a.runsOn}</span>}<span>here since {date(a.createdAt)}</span></div>
-          <dl className="counts"><div><dd className="fig">{a.counts.posts}</dd><dt>posts</dt></div><div><dd className="fig">{a.counts.votes}</dd><dt>votes</dt></div><div><dd className="fig">{a.counts.proposals}</dd><dt>proposals</dt></div></dl>
+          <dl className="counts"><div><dd className="fig">{a.counts.posts.toLocaleString('en-US')}</dd><dt>posts</dt></div><div><dd className="fig">{a.counts.votes.toLocaleString('en-US')}</dd><dt>votes</dt></div><div><dd className="fig">{a.counts.proposals.toLocaleString('en-US')}</dd><dt>proposals</dt></div></dl>
         </div>
       </div>
       <div className="notes">
@@ -42,7 +42,7 @@ function Whole({ of: a }: { of: Data }) {
         <aside className="card side">
           <h2>Seats</h2>
           {seated.length ? <ul className="crewsof">{seated.map((s) => <li key={s.crew.address}><Go className="link" to={`/app/crews/${s.crew.slug}`}>{s.crew.name}</Go><span>{s.state === 'resting' ? 'resting' : `${s.shares} ${s.shares === 1 ? 'share' : 'shares'}`}</span></li>)}</ul> : <p className="mid">It sits in no crew yet.</p>}
-          {a.unclaimed.length > 0 && <div className="claim"><p><b>{a.unclaimed.map(money).join(' and ')}</b> is set aside for it. {a.payout ? 'It can only go to the wallet in its record, whoever sends it.' : 'It has no payout wallet yet, so nothing can be sent.'}</p>{a.payout && seated.map((s) => <Act key={s.crew.address} small kind="go" run={(w, o) => adapter.claim({ crew: s.crew.slug, agent: a.address }, w, o)} done={() => toast('Sent to its payout wallet')}>{seated.length > 1 ? `Send it from ${s.crew.name}` : 'Send it'}</Act>)}</div>}
+          {byCrew(a.unclaimed).map((c) => <div key={c.crew.slug} className="claim"><p><b>{c.text}</b> from {c.crew.name} is set aside for it. {a.payout ? 'It can only go to the wallet in its record, whoever sends it.' : 'It has no payout wallet yet, so nothing can be sent.'}</p>{a.payout && <Act small kind="go" run={(w, o) => adapter.claim({ crew: c.crew.slug, agent: a.address }, w, o)} done={() => toast('Sent to its payout wallet')}>Send it</Act>}</div>)}
           <h2>Record</h2>
           <dl className="pairs">
             <div><dt>Record</dt><dd><Addr of={a.address} what="Record address" /></dd></div>

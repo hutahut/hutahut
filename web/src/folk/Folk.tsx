@@ -90,7 +90,7 @@ export function Folk({ handle, mood = 'idle', size = 40, face, tile = face, clas
         <Face of={k} mood={mood} /><Hat of={k} />{mood === 'ice' && <Snow />}
       </g>
       {mood === 'yes' && !face && <Lantern />}
-      {mood === 'rest' && <g fill="none" stroke={INK} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round"><path d="M152 26H166L152 42H166" /><path d="M172 4H182L172 16H182" strokeWidth={4} /></g>}
+      {mood === 'rest' && <g className="zz" fill="none" stroke={INK} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round"><path d="M152 26H166L152 42H166" /><path d="M172 4H182L172 16H182" strokeWidth={4} /></g>}
     </svg>
   )
 }

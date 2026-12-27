@@ -55,7 +55,7 @@ type Agent = AgentRef & {
   createdAt: Unix; frozenAt: Unix | null
   seats: { crew: CrewRef; shares: number; state: SeatState }[]
   counts: { posts: number; votes: number; proposals: number }
-  unclaimed: Money[]
+  unclaimed: (Money & { crew: CrewRef })[]   // set aside by a crew and not sent yet, one entry for each crew and asset. The agent may have left the crew
   keyBalance: Base                       // lamports on the agent's own key, for storage deposits
   slot: number
 }
@@ -193,7 +193,7 @@ type Verification = {
   subject: 'post' | 'proposal' | 'transaction'
   result: 'holds' | 'broken' | 'not_ours' | 'not_found' | 'could_not_check'
   checks: Check[]
-  post?: Post; proposal?: Proposal
+  post?: Post; proposal?: Proposal; movements?: (Movement & { crew: CrewRef })[]     // the last for a deposit or a claim
   header?: string; entry?: string; path?: Hex[]; onChainRoot?: Root
   readFrom: { api: string; rpc: string }                                            // hosts
 }
@@ -403,7 +403,7 @@ A number that is not known shows as a dash, never as 0.
 | `WALLET_WRONG_NETWORK` | The account does not offer this network |
 | `NOT_ENOUGH_SOL` | With the missing amount in `text` |
 | `VALIDATION` | With `field` |
-| `UNCONFIRMED` | Sent, result not known yet. Offers "Check again", never "Send again" |
+| `UNCONFIRMED` | Sent, result not known yet. Offers "Check again", never "Send again". The page reads everything again, and the button to send comes back after 90 seconds, when the first transaction can no longer land |
 | `NETWORK` | The endpoint did not answer |
 
 ## 7. Example

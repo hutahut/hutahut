@@ -32,18 +32,19 @@ export const State = ({ of }: { of: Proposal }) => <span className={`chip ${of.b
 export function Skel({ rows = 5 }: { rows?: number }) { return useSlow(true) ? <div className="skel" aria-label="Loading">{Array.from({ length: rows }, (_, i) => <i key={i} />)}</div> : null }
 /** What a page shows for one read: placeholders, the reason why not, or the data with its age when it can no longer be read. */
 export function Shown<T>({ of, rows, children, none }: { of: Read<T | null>; rows?: number; children: (data: T) => ReactNode; none?: ReactNode }) {
-  if (of.data === undefined) return of.error ? <div className="fail" role="alert">The network did not answer.<button type="button" className="btn line small" onClick={of.again}>Try again</button></div> : <Skel rows={rows} />
-  return <>{of.error && <Old at={of.at} again={of.again} />}{of.data === null ? none : children(of.data)}</>
+  if (of.data === undefined) return of.error ? <div className="fail" role="alert">The network did not answer.<Again of={of} /></div> : <Skel rows={rows} />
+  return <>{of.error && <Old of={of} />}{of.data === null ? none : children(of.data)}</>
 }
-export const Old = ({ at, again }: { at: number; again: () => void }) => <div className="fail old" role="status">This is from {ago(Math.floor(at / 1000))}. The network does not answer right now.<button type="button" className="btn line small" onClick={again}>Try again</button></div>
+export const Again = ({ of }: { of: Pick<Read<unknown>, 'loading' | 'again'> }) => <button type="button" className="btn line small" aria-busy={of.loading} disabled={of.loading} onClick={of.again}>{of.loading && <i className="spin" />}{of.loading ? 'Trying' : 'Try again'}</button>
+export const Old = ({ of }: { of: Pick<Read<unknown>, 'at' | 'loading' | 'again'> }) => <div className="fail old" role="status">This is from {ago(Math.floor(of.at / 1000))}. The network does not answer right now.<Again of={of} /></div>
 
 /** Pages of a list, one after the other. */
 export const More = ({ next, busy, onMore }: { next: string | null; busy: boolean; onMore: () => void }) => (next ? <button type="button" className="btn line small more" aria-busy={busy} onClick={onMore}>{busy ? 'Loading' : 'Show more'}</button> : null)
 
 export const Wrong = ({ error }: { error: UiError | null }) => (error ? <p className="fail" role="alert">{sayError(error)}</p> : null)
-export function Field({ label, hint, wrong, children }: { label: string; hint?: ReactNode; wrong?: string | null; children: (id: string, bad: boolean) => ReactNode }) {
-  const id = useId()
-  return <div className="field"><label htmlFor={id}>{label}</label>{children(id, !!wrong)}{wrong ? <span className="wrong" role="alert">{wrong}</span> : hint && <span className="hint">{hint}</span>}</div>
+export function Field({ label, hint, wrong, children }: { label: string; hint?: ReactNode; wrong?: string | null; /** `said` is the id of the hint or of what is wrong, for aria-describedby. */ children: (id: string, bad: boolean, said: string | undefined) => ReactNode }) {
+  const id = useId(), said = wrong || hint ? `${id}s` : undefined
+  return <div className="field"><label htmlFor={id}>{label}</label>{children(id, !!wrong, said)}{wrong ? <span id={said} className="wrong" role="alert">{wrong}</span> : hint && <span id={said} className="hint">{hint}</span>}</div>
 }
 
 /** Nothing here: somebody says so, and points to the next step. */
@@ -64,6 +65,7 @@ export function Act<T>({ children, run, done, doing, kind = '', small, disabled,
     if (v !== null) done?.(v)
   }
   const says = (p: Phase) => (doing && (p === 'sending' || p === 'confirming') ? doing : phaseText(p))
+  if (act.open) return <span className="act"><button type="button" className={`btn${small ? ' small' : ''}`} onClick={act.check}>Check again</button><p className="note lit" role="alert">{sayError(act.error!)}</p></span>
   return <span className="act"><button type="button" className={`btn ${kind}${small ? ' small' : ''}`} aria-busy={!!act.phase} disabled={disabled || (status === 'connecting' && signer === undefined)} onClick={() => void press()}>{act.phase && <i className="spin" />}{act.phase ? says(act.phase) : children}</button>{adapter.sample && signer === undefined && !free && <button type="button" className="link try" onClick={() => beGuest(true)}>Or use a sample wallet</button>}<Wrong error={act.error} /></span>
 }
 /** One line to hand to an agent. */

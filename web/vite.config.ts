@@ -20,7 +20,8 @@ export default defineConfig(({ mode }) => {
     /* The rules live outside this folder, in docs/reference. The site runs that very file. */
     server: { fs: { allow: ['..'] } },
     build: { target: 'es2022', cssTarget: ['chrome111', 'safari16.4', 'firefox114'], chunkSizeWarningLimit: 1200 },
-    /* `npm run dev:bad`: the site with an adapter that hangs or fails, see test/bad-adapter.ts. */
-    resolve: { alias: mode === 'bad' ? [{ find: /^\.\.\/adapter$/, replacement: fileURLToPath(new URL('./test/bad-adapter.ts', import.meta.url)) }] : [] },
+    /* `npm run dev:bad`: the site with an adapter that hangs or fails, see test/bad-adapter.ts. It keeps its own cache, so that it can run beside `npm run dev`. */
+    ...(mode === 'bad' ? { cacheDir: 'node_modules/.vite-bad' } : {}),
+    resolve: { alias: mode === 'bad' ? [{ find: /^(\.\.\/)+adapter$/, replacement: fileURLToPath(new URL('./test/bad-adapter.ts', import.meta.url)) }] : [] },
   }
 })

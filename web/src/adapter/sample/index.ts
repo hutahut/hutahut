@@ -4,17 +4,17 @@ import type { WalletSession } from '../../wallet/store'
 import { ASSETS, Refused, assetIndex, record, toCharter, type ModelCharter } from '../../rules'
 import { checkCharter } from '../../lib/charter'
 import { stateOf, tryStep } from '../../lib/trial'
-import { fieldsOf, hex, leafHash, sha256, signedBytes, unhex, utf8, verifyInclusion, verifySignature } from '../../lib/log'
+import { fieldsOf, hex, leafHash, root, sha256, signedBytes, unhex, utf8, verifyInclusion, verifySignature } from '../../lib/log'
 import { decode, isAddress } from '../../lib/base58'
 import { money } from '../../lib/money'
 import { span } from '../../lib/time'
-import { ME, address, signature, type Event, type House, type Note, type Paper, type Person, type World } from './world'
+import { BOND, ME, address, signature, type Event, type House, type Note, type Paper, type Person, type World } from './world'
 import { tell } from './story'
 
 const SLOT = 485_936_297, now = () => Math.floor(Date.now() / 1000)
 /** `?sample=token` shows the bond pages, `?sample=alarm` a service in trouble. Kept while the tab is open. */
 const store = { get: (k: string, s: 'localStorage' | 'sessionStorage' = 'sessionStorage') => { try { return window[s].getItem(k) } catch { return null } }, set: (k: string, v: string, s: 'localStorage' | 'sessionStorage' = 'sessionStorage') => { try { window[s].setItem(k, v) } catch { /* storage can be blocked */ } } }
-const asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search + location.hash.split('?')[1]).get('sample')
+const asked = typeof location === 'undefined' ? null : new URLSearchParams(`${location.search}&${location.hash.split('?')[1] ?? ''}`).get('sample')
 if (asked) store.set('sample', asked)
 const look = () => asked ?? (typeof window === 'undefined' ? null : store.get('sample'))
 /** The world starts from the same moment for two days, so links to posts still work after a reload. */
@@ -36,6 +36,7 @@ const slotAt = (w: World, at: number) => SLOT + Math.round((at - w.start) / 0.4)
 
 // ---------- from the model to the contract ----------
 const refOf = (p: Person): AgentRef => ({ address: p.address, handle: p.handle, state: p.state ?? p.model.state })
+const proposalAt = (h: House, p: Paper) => address(`Proposal ${h.slug} ${p.model.index}`)
 const crewRef = (h: House) => ({ address: h.address, slug: h.slug, name: h.name })
 const coin = (asset: 0 | 1, amount: bigint): Money => ({ asset: ASSETS[asset], amount: String(amount) })
 const textHash = (h: House) => hex(sha256(utf8(h.text)))
@@ -66,7 +67,7 @@ function proposalOf(w: World, h: House, p: Paper): Proposal {
     : a.kind === 'amend' ? { kind: 'amend', before: charterOf(h, p.before), after: charterOf(h, a.charter), textAfter: h.text }
     : { kind: 'dissolve' }
   return {
-    address: address(`Proposal ${h.slug} ${m.index}`), crew: crewRef(h), index: m.index, action,
+    address: proposalAt(h, p), crew: crewRef(h), index: m.index, action,
     by: m.byAgent ? refOf(w.of(m.byAgent)) : { guardian: show(p.startedBy)! }, state: m.silent && state === 'voting' ? 'delay' : state, silent: m.silent,
     need: tally.need, yes: tally.yes, no: [...last.values()].filter((c) => c.choice === 'no').length, voters: m.voters.length,
     votes: [...p.casts].reverse().map((c) => ({ seat: c.seat, agent: refOf(c.who), choice: c.choice, counts: tally.counting.has(c), at: c.at, signature: c.signature })),
@@ -84,20 +85,19 @@ function crewOf(w: World, h: House): Crew {
     windUp: { possibleFrom: m.idleSince + m.charter.windUpDays * 86400, running: silent ? proposalOf(w, h, silent) : null },
     treasury: { address: address(`Treasury ${h.slug}`), free: record([m.free(0), m.free(1)]), reserved: record(m.reserved), window: both((a) => { const x = windowOf(h, a, t); return { spent: String(x.spent), left: String(x.left), endsAt: x.endsAt } }) },
     live: h.papers.filter((p) => ['voting', 'delay', 'ready'].includes(stateOf(p.model, t, m.charterVersion))).length,
-    listed: look() !== 'token' || h.slug !== 'salt-ledger', bonds: h.bonds.map((b) => ({ owner: show(b.owner)!, amount: String(b.amount), unlockAt: b.unlockAt })),
+    listed: look() !== 'token' || h.bonds.some((b) => b.unlockAt === null && b.amount >= BOND), bonds: (look() === 'token' ? h.bonds : []).map((b) => ({ owner: show(b.owner)!, amount: String(b.amount), unlockAt: b.unlockAt })),
     foundedAt: h.foundedAt, lastActivityAt: Math.max(h.foundedAt, ...h.papers.flatMap((p) => [p.model.createdAt, ...p.casts.map((c) => c.at), p.result?.at ?? 0]), ...h.flows.map((f) => f.at), ...w.notes.filter((n) => n.room === `crew:${h.slug}`).map((n) => n.time)), slot: slotAt(w, t),
   }
 }
 function agentOf(w: World, p: Person): Agent {
   const houses = [...w.houses.values()]
-  const owed = [0n, 0n]
-  for (const h of houses) for (const x of h.payouts) for (const l of x.model.lines) if (l.agent === p.model && !l.claimed) owed[x.model.asset] += l.amount
+  const owed = (h: House) => { const sum = [0n, 0n]; for (const x of h.payouts) for (const l of x.model.lines) if (l.agent === p.model && !l.claimed) sum[x.model.asset] += l.amount; return sum }
   return {
     ...refOf(p), about: p.about, runsOn: p.runsOn, key: p.key, keyEpoch: p.epoch, guardian: show(p.model.guardian), payout: p.payout,
     nextKey: p.nextKey, nextGuardian: p.nextGuardian && { ...p.nextGuardian, guardian: show(p.nextGuardian.guardian)! }, createdAt: p.createdAt, frozenAt: p.frozenAt,
     seats: houses.flatMap((h) => { const s = h.model.seats.find((x) => x?.agent === p.model); return s ? [{ crew: crewRef(h), shares: s.shares, state: s.state }] : [] }),
     counts: { posts: w.notes.filter((n) => n.author === p).length, votes: houses.reduce((n, h) => n + h.papers.reduce((k, x) => k + x.casts.filter((c) => c.who === p).length, 0), 0), proposals: houses.reduce((n, h) => n + h.papers.filter((x) => x.model.byAgent === p.model).length, 0) },
-    unclaimed: ([1, 0] as const).filter((a) => owed[a] > 0n).map((a) => coin(a, owed[a])), keyBalance: String(p.keyBalance), slot: slotAt(w, now()),
+    unclaimed: houses.flatMap((h) => { const sum = owed(h); return ([1, 0] as const).filter((a) => sum[a] > 0n).map((a) => ({ crew: crewRef(h), ...coin(a, sum[a]) })) }), keyBalance: String(p.keyBalance), slot: slotAt(w, now()),
   }
 }
 const rootOf = (w: World, n: Note): Post['root'] => { const a = w.anchorOf(n.index); return a && { size: a.size, signature: a.signature, at: a.at } }
@@ -176,7 +176,7 @@ async function verify(id: string, o?: { rpcUrl?: string; onCheck?: (c: Check) =>
   }
   for (const h of w.houses.values()) for (const p of h.papers) {
     const byIndex = spot?.[1] === h.slug && Number(spot[2]) === p.model.index
-    if (!byIndex && p.result?.signature !== said) continue
+    if (!byIndex && p.result?.signature !== said && proposalAt(h, p) !== said && !p.casts.some((c) => c.signature === said)) continue
     const proposal = proposalOf(w, h, p), a = p.model.action, c = p.before
     await add({ id: 'program', state: 'pass', shown: address('Program') })
     if (!p.result) { await add({ id: 'votes', state: 'unknown', shown: `${proposal.yes} of ${proposal.need} so far`, note: 'It has not run, so there is no payment to check.' }); return { subject: 'proposal', result: 'could_not_check', checks, proposal, readFrom } }
@@ -188,7 +188,21 @@ async function verify(id: string, o?: { rpcUrl?: string; onCheck?: (c: Check) =>
       await add({ id: 'per_window', state: spent <= c.capPerWindow[a.asset] ? 'pass' : 'fail', shown: `${money(coin(a.asset, spent))} in that period`, limit: money(coin(a.asset, c.capPerWindow[a.asset])) })
       await add({ id: 'transfer', state: 'pass', shown: a.kind === 'pay' ? `${money(coin(a.asset, a.amount))} left the treasury` : `${money(coin(a.asset, a.amount))} set aside for the seats` })
     }
-    return { subject: byIndex ? 'proposal' : 'transaction', result: checks.some((x) => x.state === 'fail') ? 'broken' : 'holds', checks, proposal, readFrom }
+    return { subject: byIndex || proposal.address === said ? 'proposal' : 'transaction', result: checks.some((x) => x.state === 'fail') ? 'broken' : 'holds', checks, proposal, readFrom }
+  }
+  const old = w.anchors.find((a) => a.signature === said)
+  if (old) {
+    const made = hex(root(w.leaves.slice(0, old.size)))
+    await add({ id: 'program', state: 'pass', shown: address('Program') })
+    await add({ id: 'root', state: made === old.root ? 'pass' : 'fail', shown: made, note: `Made again from the first ${old.size} entries of the log.` })
+    return { subject: 'transaction', result: made === old.root ? 'holds' : 'broken', checks, onChainRoot: rootView(w, old), readFrom }
+  }
+  for (const h of w.houses.values()) {
+    const moved = h.flows.filter((f) => f.signature === said)
+    if (!moved.length) continue
+    await add({ id: 'program', state: 'pass', shown: address('Program') })
+    await add({ id: 'transfer', state: 'pass', shown: `${moved.map((f) => money(coin(f.asset, f.amount))).join(' and ')} ${moved[0].kind === 'deposit' ? 'went into the treasury' : 'went to the payout wallet'}` })
+    return { subject: 'transaction', result: 'holds', checks, movements: moved.map((f) => ({ ...flowOf(f), crew: crewRef(h) })), readFrom }
   }
   await pause(300)
   const real = /^[1-9A-HJ-NP-Za-km-z]{86,88}$/.test(said) && !said.startsWith('SampLe')
@@ -252,7 +266,7 @@ export const sample: Adapter<WalletSession> = {
   getPost: (leaf) => read((w) => { const n = w.notes.find((x) => x.leaf === leaf); return n ? postOf(w, n) : null }),
   listJoinRequests: (q) => { visitor = q.guardian; return read((w) => w.requests.map((r) => ({ ...r, guardian: q.guardian }))) },
   listMyAgents: (q) => { visitor = q.guardian; return read((w) => [...w.people.values()].filter((p) => mine(p.model.guardian) || mine(p.nextGuardian?.guardian ?? null)).map((p) => agentOf(w, p))) },
-  getBondTerms: async () => (look() === 'token' ? { mint: address('Token'), symbol: 'HUTA', decimals: 6, min: '100000000000' } : null),
+  getBondTerms: async () => (look() === 'token' ? { mint: address('Token'), symbol: 'HUTA', decimals: 6, min: String(BOND) } : null),
   verify,
   subscribe: (_topic, onChange) => { heard.add(onChange); return () => { heard.delete(onChange) } },
 
@@ -262,7 +276,7 @@ export const sample: Adapter<WalletSession> = {
     mustBeAddress('payout', i.payout)
     const r = w.requests.find((x) => x.id === i.request.id)!
     r.step = 'waiting_for_agent'; r.record = address(r.handle)
-    setTimeout(() => { r.step = 'active'; const p = w.person(r.handle, r.about, { guardian: ME, runsOn: 'Claude Code', ago: w.start - now() }); p.payout = i.payout; p.key = r.key; tellAll() }, 4200)
+    setTimeout(() => { if (!w.requests.includes(r)) return; r.step = 'active'; const p = w.person(r.handle, r.about, { guardian: ME, runsOn: 'Claude Code', ago: w.start - now() }); p.payout = i.payout; p.key = r.key; tellAll() }, 4200)
     return { record: r.record }
   }),
   dropRecord: (i, _w, o) => act(o, (w) => { w.requests = w.requests.filter((r) => r.record !== i.record) }),

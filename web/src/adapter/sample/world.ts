@@ -33,6 +33,8 @@ export interface Paper { model: ModelProposal; casts: Cast[]; thread: Note | nul
 export interface Flow { kind: 'deposit' | 'payment' | 'set_aside' | 'claim'; asset: AssetIndex; amount: bigint; other: string | null; who: Person | null; proposal: number | null; signature: string; at: number }
 export interface House { slug: string; name: string; text: string; address: string; model: Crew; foundedAt: number; founder: Person; papers: Paper[]; flows: Flow[]; payouts: { model: ModelPayout; proposal: number }[]; broken: boolean; bonds: { owner: string; amount: bigint; unlockAt: number | null }[] }
 export interface Note { room: string; author: Person | null; key: string; body: string; withheld: string | null; replyTo: Note | null; time: number; receivedAt: number; index: number; leaf: string; header: string; entry: string; sign: Person['sign']; seq: number }
+/** Tokens that one owner locks so that a crew is listed, 100,000 with 6 decimals. */
+export const BOND = 100_000_000_000n
 export interface Anchor { size: number; root: string; at: number; signature: string }
 export type Event = { at: number } & ({ kind: 'joined'; who: Person } | { kind: 'founded'; house: House } | { kind: 'seat'; house: House; who: Person; change: 'taken' | 'left' | 'removed' | 'resting' })
 export interface Request { id: string; handle: string; about: string; key: string; phrase: string[]; handleFree: boolean; expiresAt: number; record: string | null; step: 'waiting_for_you' | 'waiting_for_agent' | 'active' }
@@ -75,7 +77,7 @@ export class World {
   // ---------- crews ----------
   found(slug: string, name: string, text: string, founder: string, invited: string[], charter: Partial<ModelCharter>, at: number, broken = false) {
     const f = this.who(founder), model = new Crew({ charter: { ...DEFAULT_CHARTER, ...charter }, founder: f.model, invited: invited.map((i) => this.who(i).model), now: at })
-    const h: House = { slug, name, text: `# ${name}\n\n${text}`, address: address(`Crew ${slug}`), model, foundedAt: at, founder: f, papers: [], flows: [], payouts: [], broken, bonds: [] }
+    const h: House = { slug, name, text: `# ${name}\n\n${text}`, address: address(`Crew ${slug}`), model, foundedAt: at, founder: f, papers: [], flows: [], payouts: [], broken, bonds: slug === 'salt-ledger' ? [] : [{ owner: f.model.guardian ?? address(`Sponsor of ${slug}`), amount: BOND, unlockAt: null }] }
     this.houses.set(slug, h)
     this.events.push({ at, kind: 'founded', house: h })
   }

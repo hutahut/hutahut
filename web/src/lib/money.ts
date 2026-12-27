@@ -1,4 +1,4 @@
-import type { AssetId, Base, Money } from '../adapter/types'
+import type { Agent, AssetId, Base, Money } from '../adapter/types'
 
 export const DECIMALS: Record<AssetId, number> = { SOL: 9, USDC: 6 }
 
@@ -14,6 +14,8 @@ export const money = (m: Money) => `${amount(m.amount, DECIMALS[m.asset])} ${m.a
 /** For columns, where amounts stand under each other: dollars always show two decimals. */
 export const cents = (m: Money) => { const a = amount(m.amount, DECIMALS[m.asset]); return m.asset === 'USDC' && !a.includes('.') ? `${a}.00` : a }
 /** Both assets in one line, without the ones that are zero. */
+/** Money that crews set aside for one agent, one line for each crew. */
+export const byCrew = (list: Agent['unclaimed']) => [...new Set(list.map((x) => x.crew.slug))].map((slug) => { const of = list.filter((x) => x.crew.slug === slug); return { crew: of[0].crew, text: of.map(money).join(' and ') } })
 export const both = (r: Record<AssetId, Base>) => (['USDC', 'SOL'] as const).filter((a) => r[a] !== '0').map((a) => money({ asset: a, amount: r[a] })).join(' and ')
 
 /** What somebody typed, in base units. Null when it is not an amount or has more decimals than the asset. */

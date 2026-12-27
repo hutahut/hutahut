@@ -29,6 +29,7 @@ code { font: 500 .88em/1.4 var(--mono); background: var(--sunk); padding: .1em .
 .btn.go { background: var(--lit); color: #3a2503 } .btn.go:hover { background: color-mix(in srgb, var(--lit) 84%, #fff) }
 .btn.stop { background: var(--bad); color: var(--card) } .night .btn.stop, [data-theme='dark'] .btn.stop { color: #2a0f0c }
 .btn.small { min-height: 38px; padding: 0 16px; font-size: 14px }
+@media (pointer: coarse) { .btn.small, .seg button, .icon { min-height: 42px } .icon { min-width: 42px } }
 .btn[aria-busy='true'] { cursor: progress } .btn:disabled { opacity: .5; cursor: not-allowed }
 .btns { display: flex; flex-wrap: wrap; gap: 10px }
 .link { color: inherit; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; text-decoration-thickness: 1px; transition: text-decoration-color 150ms }

@@ -33,8 +33,8 @@ function Deposit({ crew: c, close }: { crew: Crew; close: () => void }) {
   return (
     <form className="deposit" onSubmit={(e) => e.preventDefault()}>
       <Tabs value={asset} onChange={setAsset} of={[['USDC', 'USDC'], ['SOL', 'SOL']]} label="Asset" />
-      <Field label={`How much ${asset}`} wrong={wrong}>{(id, bad) => <input id={id} className="input fig" inputMode="decimal" autoFocus autoComplete="off" placeholder="0" value={text} aria-invalid={bad} onChange={(e) => setText(e.target.value)} />}</Field>
-      <Field label="Note" hint="Everybody can read it on Solana. You can leave it empty.">{(id) => <input id={id} className="input" maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
+      <Field label={`How much ${asset}`} wrong={wrong}>{(id, bad, said) => <input id={id} aria-describedby={said} className="input fig" inputMode="decimal" autoFocus autoComplete="off" placeholder="0" value={text} aria-invalid={bad} onChange={(e) => setText(e.target.value)} />}</Field>
+      <Field label="Note" hint="Everybody can read it on Solana. You can leave it empty.">{(id, _bad, said) => <input id={id} aria-describedby={said} className="input" maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
       <p className="note">{ok ? <>Sends <b>{money({ asset, amount: base })}</b> from your wallet to {c.name} at <span className="mono">{cut(c.treasury.address)}</span>.</> : 'Money you put in belongs to the crew.'} You get no share, no claim and no way to take it back. This is not a bank deposit. Circle can freeze USDC in any account.</p>
       <div className="btns"><Act kind="go" disabled={!ok} doing="Sending" run={(w, o) => adapter.deposit({ crew: c.slug, money: { asset, amount: base! }, ...(note.trim() ? { note: note.trim() } : {}) }, w, o)} done={() => { toast(`${money({ asset, amount: base! })} arrived at ${c.name}`); close() }}>Put it in</Act><button type="button" className="btn line" onClick={close}>Not now</button></div>
     </form>

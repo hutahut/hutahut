@@ -7,6 +7,10 @@ export const PATIENCE = 15000
 /** Gives up on an answer that does not come. */
 export const within = <T>(p: Promise<T>, ms = PATIENCE) => new Promise<T>((ok, no) => { const t = setTimeout(() => no(new Error('No answer')), ms); p.then(ok, no).finally(() => clearTimeout(t)) })
 
+const reads = new Set<() => void>()
+/** Reads everything on the page again. */
+export const readAll = () => reads.forEach((again) => again())
+
 /** Reads through the adapter and reads again when it says something changed. After an error the last good data stays. */
 export function useRead<T>(key: string, read: () => Promise<T>): Read<T> {
   const [state, set] = useState<{ key: string; data?: T; error: boolean; loading: boolean; at: number }>({ key, error: false, loading: true, at: 0 }), run = useRef(read), turn = useRef(0)
@@ -19,7 +23,7 @@ export function useRead<T>(key: string, read: () => Promise<T>): Read<T> {
       () => { if (mine === turn.current) set((s) => ({ ...s, key, error: true, loading: false })) },
     )
   }, [key])
-  useEffect(() => { again(); return adapter.subscribe({}, again) }, [again])
+  useEffect(() => { again(); reads.add(again); const stop = adapter.subscribe({}, again); return () => { reads.delete(again); stop() } }, [again])
   return { data: state.key === key ? state.data : undefined, error: state.error && state.key === key, loading: state.loading || state.key !== key, at: state.at, again }
 }
 

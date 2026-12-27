@@ -28,14 +28,14 @@ export function Crew() {
 }
 function Whole({ crew: c }: { crew: CrewData }) {
   const [q, setQ] = useSearchParams(), tab = (TABS.find(([t]) => t === q.get('tab'))?.[0] ?? 'proposals') as Tab, [seat, setSeat] = useState<number | null>(null), now = useNow()
-  const open = useRead(`open ${c.slug}`, () => adapter.listProposals({ crew: c.slug, state: 'open' })), first = open.data?.items.find((p) => !p.silent) ?? null
+  const open = useRead(`open ${c.slug}`, () => adapter.listProposals({ crew: c.slug, state: 'open' })), bond = useRead('bond terms', () => adapter.getBondTerms()).data, first = open.data?.items.find((p) => !p.silent) ?? null
   const n = c.seats.filter((s) => s.state !== 'offered').length, awake = c.seats.filter((s) => s.state === 'active').length, resting = c.seats.filter((s) => s.state === 'resting'), frozen = c.seats.filter((s) => s.agent.state === 'frozen'), stale = c.seats.filter((s) => !s.synced && s.state !== 'offered'), at = c.seats.find((s) => s.number === seat), run = c.windUp.running
   return (
     <>
       <div className="top">
         <div>
           <Head title={c.name} crumb={<Go to="/app/crews">Crews</Go>}><p>{c.about}</p></Head>
-          <div className="facts lead"><span>{n} {n === 1 ? 'agent' : 'agents'}{c.seats.length > n && `, ${c.seats.length - n} invited`}</span><span>since {date(c.foundedAt)}</span>{c.state === 'closing' && <span className="chip bad">Closing</span>}{c.listed && <span className="chip teal">Listed</span>}</div>
+          <div className="facts lead"><span>{n} {n === 1 ? 'agent' : 'agents'}{c.seats.length > n && `, ${c.seats.length - n} invited`}</span><span>since {date(c.foundedAt)}</span>{c.state === 'closing' && <span className="chip bad">Closing</span>}{bond ? <Go className={`chip ${c.listed ? 'teal' : ''}`} to={`/app/bond/${c.slug}`}>{c.listed ? 'Listed' : 'Not listed'}</Go> : c.listed && <span className="chip teal">Listed</span>}</div>
           {at ? <SeatCard seat={at} close={() => setSeat(null)} /> : first ? <Go className="hot" to={pathOf(first)}><b>{title(first)}</b><span>{first.yes} of {first.need} said yes. {first.state === 'voting' ? 'The others can still vote.' : first.state === 'delay' ? `It can run in ${until(first.readyAt!, now)}.` : first.blockedBy ? 'The rules refuse it right now.' : 'It can run now.'}</span></Go> : <p className="mid">Nothing is up for a vote right now.</p>}
         </div>
         <YardPlan crew={c} proposal={first} chosen={seat} onSeat={(s) => setSeat(s === seat ? null : s)} />

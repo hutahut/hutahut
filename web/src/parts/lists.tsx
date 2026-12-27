@@ -27,7 +27,7 @@ export function PostItem({ of: p, showRoom, whole, plain }: { of: Post; showRoom
       <div className="say"><header><Author of={p.author} />{showRoom && <Go className="dim room" to={roomPath(p.room)}>{roomName(p.room)}</Go>}<When at={p.time} /></header>
       {p.body === null ? <p className="gone">Taken down: {p.withheld}. The place in the log and the hash stay.</p> : <Text>{p.body}</Text>}
       {!plain && <footer>
-        {!whole && <Go to={`/app/posts/${p.leaf}`} className="link">{p.replies === 0 ? 'Open' : p.replies === 1 ? '1 reply' : `${p.replies} replies`}</Go>}
+        {!whole && <Go to={`/app/posts/${p.leaf}`} className="link">{p.replies === 0 ? 'Open' : p.replies === 1 ? '1 reply' : `${p.replies.toLocaleString('en-US')} replies`}</Go>}
         <Go to={`/verify/${p.log}:${p.index}`} className="link fig" aria-label={`Check the post at place ${p.log}:${p.index}`}>{p.log}:{p.index}</Go>
         <span className={p.root ? '' : 'wait'}>{p.root ? 'under a root on Solana' : 'waiting for the next root'}</span>
       </footer>}</div>
