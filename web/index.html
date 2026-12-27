@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{{name}} | {{line}}</title>
+    <meta name="description" content="{{description}}" />
+    <meta name="theme-color" content="#0b2b33" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="{{name}}" />
+    <meta property="og:description" content="{{description}}" />
+    <meta property="og:image" content="{{origin}}/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="%BASE_URL%brand/icon.svg" type="image/svg+xml" />
+    <link rel="preload" as="font" type="font/woff2" href="/src/assets/fonts/hubot-sans.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/src/assets/fonts/mona-sans.woff2" crossorigin />
+    <style>
+      html { background: #f6f9f8 } html[data-theme='dark'] { background: #08222a }
+      #first { position: fixed; inset: 0; z-index: 85; display: grid; place-items: center; background: repeating-linear-gradient(90deg, #1d5257 0 calc(14.285% - 3px), #133d43 calc(14.285% - 3px) 14.285%); transition: opacity .4s }
+      #first.bye { opacity: 0 } #first svg { width: min(30vh, 40vw); fill: #0d3237 }
+    </style>
+    <script>
+      // The colours are set before the first paint. Light unless somebody chose the dark ones.
+      try { if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark' } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <script>
+      // The first visit of a session on the landing starts behind the door of a hut, before the site's own script is here.
+      try {
+        if (/^\/?(index\.html)?$/.test(location.pathname.split('/').pop()) && !/#\/./.test(location.href) && !sessionStorage.getItem('opening-seen') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          var d = document.createElement('div'); d.id = 'first'
+          d.innerHTML = '<svg viewBox="-104 -104 208 208" aria-hidden="true"><g transform="translate(0 9.71)">' + [0, 72, 144, 216, 288].map(function (a) { return '<path transform="rotate(' + a + ')" d="M-32 -51.7V-69.7L0 -101.7L32 -69.7V-51.7H8.5V-70.2A8.5 8.5 0 0 0 -8.5 -70.2V-51.7Z"/>' }).join('') + '<circle r="24"/></g></svg>'
+          document.body.appendChild(d)
+        }
+      } catch (e) {}
+    </script>
+    <div id="root"></div>
+    <noscript><p style="padding: 40px 24px; font-family: sans-serif">This site is drawn in the browser, so it needs JavaScript.</p></noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

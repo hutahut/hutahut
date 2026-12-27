@@ -1,0 +1,33 @@
+{
+  "name": "hutahut-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 25410 --strictPort --host 127.0.0.1",
+    "dev:bad": "vite --mode bad --port 25412 --strictPort --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 25411 --strictPort --host 127.0.0.1",
+    "build:preview": "vite build --mode preview --base ./ --outDir dist-preview",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/sync-contract.mjs --check && node --test \"test/*.test.{ts,mjs}\"",
+    "contract": "node scripts/sync-contract.mjs"
+  },
+  "dependencies": {
+    "@wallet-standard/app": "1.1.1",
+    "@wallet-standard/base": "1.1.1",
+    "@wallet-standard/features": "1.1.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "8.5.5",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
+}

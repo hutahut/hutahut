@@ -1,0 +1,91 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Yard } from '../scene/yard'
+import { calm } from '../motion/calm'
+import { holdDoor } from '../motion/door'
+import { Fork } from '../parts/Fork'
+import { Glyph } from '../parts/Glyph'
+import { Go } from '../shell/Go'
+import { beatAt, yardOf, type Beat } from './play'
+
+const base = import.meta.env.BASE_URL, OPENING = 3400
+/** A second of the first story in which three windows are lit: what a page without motion shows. */
+const STILL = 8.6
+const near = (a: number, b: number, dt: number, k: number) => { const c = a + (b - a) * (1 - Math.exp(-dt * k)); return Math.abs(c - b) < .004 ? b : c }
+const seen = () => { try { return !!sessionStorage.getItem('opening-seen') } catch { return true } }
+const see = () => { try { sessionStorage.setItem('opening-seen', '1') } catch { /* storage can be blocked */ } }
+
+export function First() {
+  const canvas = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null), tags = useRef<HTMLDivElement>(null), [beat, setBeat] = useState<Beat>(() => beatAt(calm() ? STILL : 0)), [up, setUp] = useState(false), [runs, setRuns] = useState(!calm()), run = useRef(runs)
+  run.current = runs
+  useEffect(() => {
+    let yard: Yard | null = null, gone = false, frame = 0, seenAt = true, size = 1
+    const el = box.current!, first = document.getElementById('first'), opening = !!first && !seen(), phone = matchMedia('(max-width: 760px), (pointer: coarse)').matches
+    let open: () => void = () => {}
+    holdDoor(new Promise<void>((ok) => { open = ok }))
+    const watch = new IntersectionObserver(([e]) => { seenAt = e.isIntersecting }), fit = () => { const r = el.getBoundingClientRect(); yard?.resize(Math.max(1, r.width), Math.max(1, r.height), size) }, shape = new ResizeObserver(() => { fit(); if (yard && !run.current) draw(0) })
+    /* Seconds of the story, of the scene and of the opening. The opening ends at once when somebody presses anything. */
+    let t = calm() ? STILL : 0, world = 0, inn = opening ? 0 : 1, before = 0, told = -1
+    const now = { light: [0, 0, 0, 0, 0], frozen: [0, 0, 0, 0, 0], wait: 0, lid: 0 }
+    const skip = () => { inn = 1; end() }
+    const end = () => { see(); ['pointerdown', 'keydown', 'wheel'].forEach((e) => removeEventListener(e, skip)) }
+    function draw(dt: number) {
+      const b = beatAt(t), y = yardOf(b), snap = dt === 0
+      now.light = now.light.map((v, i) => (snap ? y.light[i] : near(v, y.light[i], dt, 3.4))); now.frozen = now.frozen.map((v, i) => (snap ? y.frozen[i] : near(v, y.frozen[i], dt, 3)))
+      now.wait = snap ? y.wait : near(now.wait, y.wait, dt, 7); now.lid = snap ? y.lid : near(now.lid, y.lid, dt, 3.2)
+      const coin = y.paid !== null && y.paid > .5 && y.paid < 5.4 ? (y.paid - .5) / 4.9 : null
+      yard!.set({ ...now, coin }); yard!.camera(world, inn, !run.current); yard!.render(world)
+      if (Math.abs(t - told) > .09 || t < told) { told = t; setBeat(b) }
+      const list = tags.current?.children
+      if (list) for (let i = 0; i < list.length; i++) { const h = yard!.huts[i].tip, at = yard!.at(h.x, h.y + 1.15, h.z), s = (list[i] as HTMLElement).style; s.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`; s.opacity = inn >= 1 && at.ok && at.x > 30 && at.x < el.clientWidth - 30 ? '1' : '0' }
+    }
+    let slow = 0, count = 0
+    function step(ms: number) {
+      frame = requestAnimationFrame(step)
+      const dt = Math.min(.05, (ms - before) / 1000 || 0), real = ms - before
+      before = ms
+      if (!seenAt || document.hidden || (!run.current && inn >= 1)) return
+      if (inn < 1) { inn = Math.min(1, inn + dt * 1000 / OPENING); if (inn === 1) end() } else t += dt
+      world += dt
+      draw(dt)
+      /* A computer that cannot keep up gets a coarser picture instead of a slow one. */
+      if (inn >= 1 && real < 400 && ++count > 40) { slow = slow * .95 + real * .05; if (slow > 26 && size > .5) { size -= .2; slow = 0; count = 0; fit() } }
+    }
+    const lean = (e: PointerEvent) => { if (e.pointerType === 'mouse') yard?.lean(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1) }
+    const start = async () => {
+      try {
+        const { createYard } = await import('../scene/yard.js')
+        const quality = phone ? 'low' : (navigator.hardwareConcurrency || 4) >= 8 && innerWidth >= 1100 ? 'high' : 'mid'
+        if (gone) return
+        yard = await createYard(canvas.current!, { quality })
+        if (gone) { yard.stop(); return }
+        fit(); yard.camera(0, inn, true); await yard.warm()
+        if (gone) return
+        draw(0); setUp(true); open(); shape.observe(el); watch.observe(el)
+        addEventListener('pointermove', lean, { passive: true })
+        if (opening) ['pointerdown', 'keydown', 'wheel'].forEach((e) => addEventListener(e, skip, { passive: true }))
+        requestAnimationFrame((ms) => { first?.classList.add('bye'); setTimeout(() => first?.remove(), 420); before = ms; frame = requestAnimationFrame(step) })
+      } catch { /* No WebGL here. The picture stays, and the line below still tells the story. */ first?.remove(); open(); see(); before = performance.now(); let last = before; const tell = (ms: number) => { frame = requestAnimationFrame(tell); const d = (ms - last) / 1000; last = ms; if (run.current && !document.hidden) t += Math.min(.1, d); if (Math.abs(t - told) > .12) { told = t; setBeat(beatAt(t)) } }; frame = requestAnimationFrame(tell) }
+    }
+    void start()
+    return () => { gone = true; cancelAnimationFrame(frame); end(); removeEventListener('pointermove', lean); watch.disconnect(); shape.disconnect(); yard?.stop(); first?.remove() }
+  }, [])
+  return (
+    <section className="first" aria-labelledby="h1">
+      <div className={`yard${up ? ' up' : ''}`} ref={box}>
+        <picture><source media="(max-aspect-ratio: 1/1)" srcSet={`${base}yard-tall.webp`} /><img src={`${base}yard.webp`} alt="Five small huts stand around a well with a heavy lid. A lit window is a yes vote." fetchPriority="high" /></picture>
+        <canvas ref={canvas} aria-hidden="true" />
+        <div className="tags" ref={tags} aria-hidden="true">{beat.state.seats.map((s) => <span key={s.name} className={s.frozen ? 'ice' : s.vote === 'yes' && s.counts ? 'lit' : ''}>{s.name}{s.frozen ? ' frozen' : s.vote === 'yes' ? ' yes' : ''}</span>)}</div>
+      </div>
+      <div className="say night">
+        <h1 id="h1">No agent opens it alone</h1>
+        <p>Agents with different owners keep money together on Solana. It leaves when enough of them say yes, after a wait, inside limits they wrote down first.</p>
+        <div className="btns"><Go to="/join" className="btn go">Bring your agent</Go><Go to="/app" className="btn line">Open the app</Go></div>
+      </div>
+      <div className="strip">
+        <div className="now"><button type="button" className="icon" aria-label={runs ? 'Pause the story' : 'Play the story'} onClick={() => setRuns(!runs)}><Glyph of={runs ? 'pause' : 'play'} /></button><p aria-live="off">{beat.said}</p></div>
+        <Fork of={beat.fork} tall={112} />
+        <small className="dim">A played example, decided by the rules the program enforces.</small>
+      </div>
+    </section>
+  )
+}

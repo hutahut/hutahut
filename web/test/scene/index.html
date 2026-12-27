@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>yard</title><style>html,body{margin:0;height:100%;background:#0B2B33}canvas{width:100vw;height:100vh;display:block}</style><canvas id="c"></canvas>
+<script type="module">
+import { createYard } from '/src/scene/yard.js'
+const q = new URLSearchParams(location.search), Y = await createYard(document.getElementById('c'), { quality: q.get('q') || 'high', keep: true })
+Y.resize(innerWidth, innerHeight); const j = (k, d) => q.has(k) ? JSON.parse(q.get(k)) : d
+Y.set({ light: j('light', [1, 1, 0, 1, 0]), frozen: j('frozen', [0, 0, 0, 0, 0]), wait: j('wait', .6), lid: j('lid', 0), coin: j('coin', null) })
+const inn = +(q.get('in') ?? 1); Y.camera(3, inn, true); await Y.warm(); Y.render(3); window.ready = true
+if (q.has('run')) { const t0 = performance.now(); let n = 0; const f = () => { const t = (performance.now() - t0) / 1000; Y.camera(t, inn); Y.render(t); n++; window.fps = n / t; requestAnimationFrame(f) }; f() }
+</script>
