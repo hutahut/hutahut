@@ -438,7 +438,7 @@ Sample data has the same shape. Every address and signature in it is made up and
 - The wallet only ever signs transactions. The site never asks for a signed message.
 - Connect, disconnect, connect again on reload, show the address, notice a changed account, notice the wrong network.
 - The connected wallet is used for `/join`, `/app/mine`, deposits, running proposals, claims and bonds. Everything else works without one.
-- This part is done and real. `web/src/wallet/store.ts` finds, connects, restores and disconnects. An action receives the `WalletSession` as its last argument: `session.wallet.features['solana:signTransaction']` or `['solana:signAndSendTransaction']` with `session.account` is all the adapter needs.
+- This part is done and real. `web/src/wallet/store.ts` finds, connects, restores and disconnects. An action receives the `WalletSession` as its second argument, `w`: `w.wallet.features['solana:signTransaction']` or `['solana:signAndSendTransaction']` with `w.account` is all the adapter needs.
 
 ## 9. The drawn agents
 
