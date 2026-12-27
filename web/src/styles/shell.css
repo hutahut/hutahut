@@ -1,7 +1,7 @@
 /* the frame of the app: a rail with numbers, a band with search, network and wallet */
 .app { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); min-height: 100dvh }
 .rail { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; padding: 20px 14px 16px; box-shadow: inset -1px 0 0 var(--line); overflow-y: auto }
-.brand { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 8px; text-decoration: none; border-radius: var(--r1) } .brand .mark { width: 30px; height: 30px } .brand .word { height: 19px }
+.brand { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 8px; text-decoration: none; border-radius: var(--r1) } .brand .mark { width: 42px; height: 42px; margin: -4px 0 } .brand .word { height: 19px }
 .rail nav { display: grid; gap: 20px; margin-top: 26px } .rail nav > div { display: grid; gap: 1px } .rail h2 { font: 520 13px/1 var(--text); letter-spacing: 0; color: var(--dim); padding: 0 10px 8px }
 .rail nav a { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; min-height: 42px; padding: 0 12px; border-radius: 999px; text-decoration: none; font-size: 15px; font-weight: 520; color: var(--mid); transition: background-color 150ms, color 150ms } .rail nav a > i { font: 400 13px/1 var(--display); font-style: normal; color: var(--dim) }
 .rail nav a:hover { background: var(--hover); color: var(--ink) } .rail nav a[aria-current='page'] { background: var(--solid); color: var(--on-solid) } .rail nav a[aria-current='page'] > i { color: inherit; opacity: .7 }
@@ -26,7 +26,7 @@ kbd { font: 500 13px/1 var(--mono); padding: 5px 8px; border-radius: 999px; back
 .door > div { position: absolute; inset: 0; transform-origin: 0 50%; transform: rotateY(-100deg); background: linear-gradient(90deg, rgb(0 0 0 / .18), transparent 12% 88%, rgb(0 0 0 / .14)), repeating-linear-gradient(90deg, #1d5257 0 calc(14.285% - 3px), #133d43 calc(14.285% - 3px) 14.285%); transition: transform 420ms cubic-bezier(.55, 0, .2, 1); backface-visibility: hidden }
 .door.shut > div { transform: none } .door > div::before, .door > div::after { content: ''; position: absolute; left: 0; right: 0; height: 9vh; background: #17474d; box-shadow: 0 2px 0 rgb(0 0 0 / .2), inset 0 2px 0 rgb(255 255 255 / .05) } .door > div::before { top: 11vh } .door > div::after { bottom: 11vh }
 .door i { position: absolute; right: 5vw; top: 52%; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #ffe0a0, #e2a948 46%, #96671f); box-shadow: 0 4px 8px rgb(0 0 0 / .35) }
-.door svg { position: absolute; left: 50%; top: 50%; width: min(30vh, 40vw); translate: -50% -50%; color: #0d3237 }
+.door img { position: absolute; left: 50%; top: 50%; width: min(38vh, 52vw); height: auto; translate: -50% -50% }
 
 @media (max-width: 960px) {
   .app { grid-template-columns: minmax(0, 1fr) } .rail { position: fixed; z-index: 62; inset: 0 auto 0 0; width: min(300px, 84vw); background: var(--paper); transform: translateX(-102%); visibility: hidden; transition: transform 300ms cubic-bezier(.32, .72, 0, 1), visibility 0s 300ms } .rail.on { transform: none; visibility: visible; transition-delay: 0s } .rail nav a { min-height: 44px }

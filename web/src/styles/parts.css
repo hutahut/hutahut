@@ -4,7 +4,7 @@
 .h.frozen .wall { fill: var(--ice); opacity: .6 } .h .snow { stroke: var(--ice); stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; fill: none }
 .h.empty .wall { fill: none; stroke: currentColor; stroke-width: 3; stroke-dasharray: 5 5; opacity: .6 }
 .h.lit .pane { stroke: var(--lit); stroke-width: 5 }
-.hut { overflow: visible } .cmark { color: var(--ink) } .cmark { flex: none; overflow: visible } .cmark .h.empty .wall { stroke-width: 6; stroke-dasharray: none; opacity: .4 }
+.hut { overflow: visible } .cmark { flex: none; position: relative; display: inline-block } .cmark .folk { position: absolute; bottom: 0 } .cmark .folk:nth-child(1) { left: 50%; top: 0; bottom: auto; translate: -50% 0 } .cmark .folk:nth-child(2) { left: 0 } .cmark .folk:nth-child(3) { right: 0 }
 .lights { display: inline-flex; align-items: center } .lights > * + * { margin-left: -7px } .lights .folk, .lights > i { box-shadow: 0 0 0 2.5px var(--under, var(--paper)); border-radius: 32% } .lights > i { flex: none; background: var(--sunk); outline: 1.5px dashed var(--line-2); outline-offset: -2px } .lights b { margin-left: 5px; font-size: 14px } .lights .nay { margin-left: 8px }
 
 /* a proposal through time */

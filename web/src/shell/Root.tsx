@@ -61,5 +61,5 @@ function useWholeField() {
 export function Root() {
   useScroll()
   useWholeField()
-  return <><Outlet /><Seek /><WalletList /><Toasts /><div className="door" aria-hidden="true"><div><Mark /><i /></div></div></>
+  return <><Outlet /><Seek /><WalletList /><Toasts /><div className="door" aria-hidden="true"><div><Mark dark /><i /></div></div></>
 }

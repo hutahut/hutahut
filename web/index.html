@@ -18,8 +18,8 @@
     <link rel="preload" as="font" type="font/woff2" href="/src/assets/fonts/mona-sans.woff2" crossorigin />
     <style>
       html { background: #fff9ec } html[data-theme='dark'] { background: #0f2b34 }
-      #first { position: fixed; inset: 0; z-index: 85; display: grid; place-items: center; background: repeating-linear-gradient(90deg, #1d5257 0 calc(14.285% - 3px), #133d43 calc(14.285% - 3px) 14.285%); transition: opacity .4s }
-      #first.bye { opacity: 0 } #first svg { width: min(30vh, 40vw); fill: #0d3237 }
+      #first { position: fixed; inset: 0; z-index: 85; background: #fff9ec; transition: opacity .45s } #first.lit { background: #fffbe9 }
+      #first.bye { opacity: 0 } #first canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0 } #first canvas.up { opacity: 1 }
     </style>
     <script>
       // The colours are set before the first paint. Light unless somebody chose the dark ones.
@@ -28,12 +28,12 @@
   </head>
   <body>
     <script>
-      // The first visit of a session on the landing starts behind the door of a hut, before the site's own script is here.
+      // The first visit of a session on the landing starts with the opening. Its paper is here before the site's own script, and its picture is on the way.
       try {
         if (/^\/?(index\.html)?$/.test(location.pathname.split('/').pop()) && !/#\/./.test(location.href) && !sessionStorage.getItem('opening-seen') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
           var d = document.createElement('div'); d.id = 'first'
-          d.innerHTML = '<svg viewBox="-104 -104 208 208" aria-hidden="true"><g transform="translate(0 9.71)">' + [0, 72, 144, 216, 288].map(function (a) { return '<path transform="rotate(' + a + ')" d="M-32 -51.7V-69.7L0 -101.7L32 -69.7V-51.7H8.5V-70.2A8.5 8.5 0 0 0 -8.5 -70.2V-51.7Z"/>' }).join('') + '<circle r="24"/></g></svg>'
           document.body.appendChild(d)
+          fetch('%BASE_URL%opening.webp').catch(function () {})
         }
       } catch (e) {}
     </script>

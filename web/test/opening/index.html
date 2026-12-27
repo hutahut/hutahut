@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>opening</title><style>html,body{margin:0}canvas{display:block}</style><canvas id="c"></canvas>
+<script type="module">
+import { draw } from '/src/landing/opening-draw.ts'
+const c = document.getElementById('c'), im = new Image(); im.src = '/opening.webp'; await im.decode()
+window.at = (t, o, w = innerWidth, h = innerHeight) => { c.width = w; c.height = h; draw(c.getContext('2d'), w, h, t, im, o) }; window.ready = true
+</script>

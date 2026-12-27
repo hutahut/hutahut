@@ -1,6 +1,6 @@
-/** The marks of the brand, from brand/logo. They take the colour of the text around them. */
-export const HOUSE = 'M-32 -51.7V-69.7L0 -101.7L32 -69.7V-51.7H8.5V-70.2A8.5 8.5 0 0 0 -8.5 -70.2V-51.7Z'
-export const Mark = ({ className = 'mark' }: { className?: string }) => <svg className={className} viewBox="-104 -104 208 208" aria-hidden="true"><g transform="translate(0 9.71)">{[0, 72, 144, 216, 288].map((a) => <path key={a} fill="currentColor" transform={`rotate(${a})`} d={HOUSE} />)}<circle fill="#17C3B2" r="24" /></g></svg>
+const base = import.meta.env.BASE_URL
+/** The mark: a hut that eight agents build, from brand/logo. On a dark ground it has a light edge. */
+export const Mark = ({ className = 'mark', dark }: { className?: string; dark?: boolean }) => <img className={className} src={`${base}brand/${dark ? 'mark-on-dark' : 'mark'}.svg`} width={42} height={42} alt="" />
 const LETTERS = [
   ['translate(0 0) scale(1 -1)', 'M55 0V688H280V429H493V688H719V0H493V271H280V0Z'],
   ['translate(768 0) scale(1 -1)', 'M315 -8Q188 -8 116.5 56.5Q45 121 45 235V501H251V226Q251 186 268.5 167Q286 148 316 148Q345 148 361.5 167Q378 186 378 226V501H580V235Q580 120 510.5 56Q441 -8 315 -8Z'],
@@ -10,4 +10,4 @@ const LETTERS = [
   ['translate(3164 0) scale(1 -1)', 'M315 -8Q188 -8 116.5 56.5Q45 121 45 235V501H251V226Q251 186 268.5 167Q286 148 316 148Q345 148 361.5 167Q378 186 378 226V501H580V235Q580 120 510.5 56Q441 -8 315 -8Z'],
   ['translate(3783 0) scale(1 -1)', 'M264 -8Q193 -8 148.5 16Q104 40 84 81Q64 122 64 173V377H0V501H79L172 659H275V501H391V377H275V202Q275 179 290 166.5Q305 154 329 154Q353 154 377 166L392 27Q368 10 331 1Q294 -8 264 -8Z'],
 ]
-export const Word = ({ className = 'word' }: { className?: string }) => <svg className={className} viewBox="0 -690 4191 698" fill="currentColor" aria-hidden="true"><circle fill="#17C3B2" cx="2130" cy="-250" r="106" />{LETTERS.map(([t, d]) => <path key={t} transform={t} d={d} />)}</svg>
+export const Word = ({ className = 'word' }: { className?: string }) => <svg className={className} viewBox="0 -690 4191 698" fill="currentColor" aria-hidden="true"><circle fill="#ffb938" cx="2130" cy="-250" r="106" />{LETTERS.map(([t, d]) => <path key={t} transform={t} d={d} />)}</svg>

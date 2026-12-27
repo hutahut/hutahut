@@ -5,9 +5,10 @@ import { holdDoor } from '../motion/door'
 import { Fork } from '../parts/Fork'
 import { Glyph } from '../parts/Glyph'
 import { Go } from '../shell/Go'
+import { openIn } from './opening'
 import { beatAt, yardOf, type Beat } from './play'
 
-const base = import.meta.env.BASE_URL, OPENING = 3400
+const base = import.meta.env.BASE_URL, COMING = 1700, FROM = .46
 /** A second of the first story in which three windows are lit: what a page without motion shows. */
 const STILL = 8.6
 const near = (a: number, b: number, dt: number, k: number) => { const c = a + (b - a) * (1 - Math.exp(-dt * k)); return Math.abs(c - b) < .004 ? b : c }
@@ -16,20 +17,22 @@ const see = () => { try { sessionStorage.setItem('opening-seen', '1') } catch { 
 
 export function First() {
   const canvas = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null), tags = useRef<HTMLDivElement>(null), [beat, setBeat] = useState<Beat>(() => beatAt(calm() ? STILL : 0)), [up, setUp] = useState(false), [runs, setRuns] = useState(!calm()), run = useRef(runs)
-  /* The words come when the door is behind the viewer. Without an opening they are there from the start. */
+  /* The words come when the viewer is on the way down to the yard. Without an opening they are there from the start. */
   const [came, setCame] = useState(() => !document.getElementById('first') || seen())
   run.current = runs
   useEffect(() => {
     let yard: Yard | null = null, gone = false, frame = 0, seenAt = true, size = 1
     const el = box.current!, first = document.getElementById('first'), opening = !!first && !seen(), phone = matchMedia('(max-width: 760px), (pointer: coarse)').matches
+    const show = opening ? openIn(first!) : null
     let open: () => void = () => {}
     holdDoor(new Promise<void>((ok) => { open = ok }))
     const watch = new IntersectionObserver(([e]) => { seenAt = e.isIntersecting }), fit = () => { const r = el.getBoundingClientRect(); yard?.resize(Math.max(1, r.width), Math.max(1, r.height), size) }, shape = new ResizeObserver(() => { fit(); if (yard && !run.current) draw(0) })
     /* Seconds of the story, of the scene and of the opening. The opening ends at once when somebody presses anything. */
-    let t = calm() ? STILL : 0, world = 0, inn = opening ? 0 : 1, before = 0, told = -1
+    let t = calm() ? STILL : 0, world = 0, inn = opening ? FROM : 1, before = 0, told = -1
     const now = { light: [0, 0, 0, 0, 0], frozen: [0, 0, 0, 0, 0], wait: 0, lid: 0 }
-    const skip = () => { inn = 1; end() }
-    const end = () => { see(); setCame(true); ['pointerdown', 'keydown', 'wheel'].forEach((e) => removeEventListener(e, skip)) }
+    const keys = ['pointerdown', 'keydown', 'wheel'], skip = () => { inn = 1; show?.stop(); end() }
+    const end = () => { see(); setCame(true); keys.forEach((e) => removeEventListener(e, skip)) }
+    if (show) keys.forEach((e) => addEventListener(e, skip, { passive: true }))
     function draw(dt: number) {
       const b = beatAt(t), y = yardOf(b), snap = dt === 0
       now.light = now.light.map((v, i) => (snap ? y.light[i] : near(v, y.light[i], dt, 3.4))); now.frozen = now.frozen.map((v, i) => (snap ? y.frozen[i] : near(v, y.frozen[i], dt, 3)))
@@ -46,7 +49,7 @@ export function First() {
       const dt = Math.min(.05, (ms - before) / 1000 || 0), real = ms - before
       before = ms
       if (!seenAt || document.hidden || (!run.current && inn >= 1)) return
-      if (inn < 1) { inn = Math.min(1, inn + dt * 1000 / OPENING); if (inn > .66) setCame(true); if (inn === 1) end() } else t += dt
+      if (inn < 1) { inn = Math.min(1, inn + dt * 1000 * (1 - FROM) / COMING); if (inn > .66) setCame(true); if (inn === 1) end() } else t += dt
       world += dt
       draw(dt)
       /* A computer that cannot keep up gets a coarser picture instead of a slow one. */
@@ -64,12 +67,12 @@ export function First() {
         if (gone) return
         draw(0); setUp(true); open(); shape.observe(el); watch.observe(el)
         addEventListener('pointermove', lean, { passive: true })
-        if (opening) ['pointerdown', 'keydown', 'wheel'].forEach((e) => addEventListener(e, skip, { passive: true }))
-        requestAnimationFrame((ms) => { first?.classList.add('bye'); setTimeout(() => first?.remove(), 420); before = ms; frame = requestAnimationFrame(step) })
-      } catch { /* No WebGL here. The picture stays, and the line below still tells the story. */ first?.remove(); open(); see(); setCame(true); before = performance.now(); let last = before; const tell = (ms: number) => { frame = requestAnimationFrame(tell); const d = Math.max(0, ms - last) / 1000; last = ms; if (run.current && !document.hidden) t += Math.min(.1, d); if (Math.abs(t - told) > .12) { told = t; setBeat(beatAt(t)) } }; frame = requestAnimationFrame(tell) }
+        if (show) { await show.go(); if (gone) return; draw(0) }
+        requestAnimationFrame((ms) => { first?.classList.add('bye'); setTimeout(() => first?.remove(), 460); before = ms; frame = requestAnimationFrame(step) })
+      } catch { /* No WebGL here. The picture stays, and the line below still tells the story. */ if (show) await show.go(); if (gone) return; first?.classList.add('bye'); setTimeout(() => first?.remove(), 460); open(); see(); setCame(true); before = performance.now(); let last = before; const tell = (ms: number) => { frame = requestAnimationFrame(tell); const d = Math.max(0, ms - last) / 1000; last = ms; if (run.current && !document.hidden) t += Math.min(.1, d); if (Math.abs(t - told) > .12) { told = t; setBeat(beatAt(t)) } }; frame = requestAnimationFrame(tell) }
     }
     void start()
-    return () => { gone = true; cancelAnimationFrame(frame); end(); removeEventListener('pointermove', lean); watch.disconnect(); shape.disconnect(); yard?.stop(); first?.remove() }
+    return () => { gone = true; cancelAnimationFrame(frame); end(); removeEventListener('pointermove', lean); watch.disconnect(); shape.disconnect(); yard?.stop(); show?.stop(); first?.remove() }
   }, [])
   return (
     <section className={`first${came ? '' : ' coming'}`} aria-labelledby="h1">
