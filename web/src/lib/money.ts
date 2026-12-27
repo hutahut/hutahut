@@ -20,16 +20,23 @@ export const both = (r: Record<AssetId, Base>) => (['USDC', 'SOL'] as const).fil
 
 /** The largest amount that the program can hold. */
 const MOST = (1n << 64n) - 1n
-/** What somebody typed, in base units. Null when it is not an amount, has more decimals than the asset or is too large. A comma is only taken between thousands, as in 1,500: "0,5" could mean 5 or a half, so it is no amount. */
+/** A comma is only taken between thousands, as in 1,500. "0,5" and "0,500" mean a half to many people, so they are no amount. */
+const plain = (text: string) => { const said = text.trim(); return /^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(said) ? said.replace(/,/g, '') : said }
+const isNumber = (t: string) => /^(\d+\.?\d*|\.\d+)$/.test(t)
+/** What somebody typed, in base units. Null when it is not an amount, has more decimals than the asset or is too large. */
 export function parse(text: string, decimals: number): Base | null {
-  const said = text.trim(), t = /^\d{1,3}(,\d{3})+(\.\d*)?$/.test(said) ? said.replace(/,/g, '') : said
-  if (!/^(\d+\.?\d*|\.\d+)$/.test(t)) return null
+  const t = plain(text)
+  if (!isNumber(t)) return null
   const [whole, part = ''] = t.split('.')
   if (part.length > decimals) return null
   const base = BigInt((whole || '0') + part.padEnd(decimals, '0'))
   return base > MOST ? null : base.toString()
 }
 /** Why `parse` said no. */
-export const notAmount = (text: string, decimals: number) => (/^\d+,\d{1,2}$|^\d+,\d{4,}$/.test(text.trim()) ? 'Use a dot for the decimals, as in 0.5.' : /^[\d,]*\.?\d*$/.test(text.trim()) && (text.split('.')[1] ?? '').length <= decimals && /\d{12}/.test(text.replace(/,/g, '')) ? 'That is more than there can be.' : `A number with at most ${decimals} decimals.`)
+export const notAmount = (text: string, decimals: number) => {
+  const t = plain(text)
+  if (/^\d*,\d+$/.test(t)) return 'Use a dot for the decimals, as in 0.5.'
+  return isNumber(t) && (t.split('.')[1] ?? '').length <= decimals ? 'That is more than there can be.' : `A number with at most ${decimals} decimals.`
+}
 /** The share of `whole` that `part` is, 0 to 1. */
 export const share = (part: Base, whole: Base) => { const w = BigInt(whole); return w === 0n ? 0 : Math.min(1, Number(BigInt(part) * 10000n / w) / 10000) }

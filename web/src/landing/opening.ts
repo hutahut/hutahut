@@ -13,7 +13,7 @@ export function openIn(box: HTMLElement): Opening {
   const built = new Promise<void>((ok) => { stands = ok }), done = new Promise<void>((ok) => { through = ok }), all = () => { stands(); through() }, fit = () => say?.({ size: size() })
   const late = setTimeout(() => { over = true; worker?.terminate(); all() }, PATIENCE)
   const hear = (what: Heard) => { if (over) return; if (what === 'up') { clearTimeout(late); canvas.classList.add('up') } else if (what === 'built') stands(); else all() }
-  canvas.setAttribute('aria-hidden', 'true'); box.append(canvas); addEventListener('resize', fit)
+  canvas.setAttribute('aria-hidden', 'true'); box.replaceChildren(canvas); addEventListener('resize', fit)
   const start = async () => {
     const got = await fetch(`${base}opening.webp`); if (!got.ok) throw new Error('no picture')
     const sheet = await createImageBitmap(await got.blob()); if (over) return

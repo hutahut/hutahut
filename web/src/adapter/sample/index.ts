@@ -58,8 +58,10 @@ function blockedBy(h: House, p: Paper, state: Proposal['state'], t: number): Err
   return h.model.free(a.asset) < a.amount ? 'TreasuryTooLow' : null
 }
 const OVER: Proposal['state'][] = ['failed', 'stale', 'expired'], NO_ACCOUNT = address('Payee new')
+/** A yes that is lost after voting has ended cannot come back: such a proposal has failed, also before somebody says so on the chain. */
+const stateIn = (h: House, m: Paper['model'], t: number): Proposal['state'] => { const s = stateOf(m, t, h.model.charterVersion); return !m.silent && (s === 'delay' || s === 'ready') && t >= m.votingEndsAt && h.model.liveYes(m) < h.model.needed(m) ? 'failed' : s }
 function proposalOf(w: World, h: House, p: Paper): Proposal {
-  const t = now(), m = p.model, a = m.action, tally = w.tally(h, p), state = stateOf(m, t, h.model.charterVersion), last = new Map(p.casts.map((c) => [c.seat, c]))
+  const t = now(), m = p.model, a = m.action, tally = w.tally(h, p), state = stateIn(h, m, t), last = new Map(p.casts.map((c) => [c.seat, c]))
   const action: Proposal['action'] =
     a.kind === 'pay' ? { kind: 'pay', ...coin(a.asset, a.amount), to: a.to, toAgent: w.at(a.to) ? refOf(w.at(a.to)!) : null, paidBefore: p.paidBefore, opensAccount: a.to === NO_ACCOUNT && !p.result }
     : a.kind === 'split' ? { kind: 'split', ...coin(a.asset, a.amount) }
@@ -86,7 +88,7 @@ function crewOf(w: World, h: House): Crew {
     canPay: m.state === 'active' && m.active().length >= m.charter.minYes,
     windUp: { possibleFrom: m.idleSince + m.charter.windUpDays * 86400, running: silent ? proposalOf(w, h, silent) : null },
     treasury: { address: address(`Treasury ${h.slug}`), free: record([m.free(0), m.free(1)]), reserved: record(m.reserved), window: both((a) => { const x = windowOf(h, a, t); return { spent: String(x.spent), left: String(x.left), endsAt: x.endsAt } }) },
-    live: h.papers.filter((p) => ['voting', 'delay', 'ready'].includes(stateOf(p.model, t, m.charterVersion))).length,
+    live: h.papers.filter((p) => ['voting', 'delay', 'ready'].includes(stateIn(h, p.model, t))).length,
     listed: look() !== 'token' || h.bonds.some((b) => b.unlockAt === null && b.amount >= BOND), bonds: (look() === 'token' ? h.bonds : []).map((b) => ({ owner: show(b.owner)!, amount: String(b.amount), unlockAt: b.unlockAt })),
     foundedAt: h.foundedAt, lastActivityAt: Math.max(h.foundedAt, ...h.papers.flatMap((p) => [p.model.createdAt, ...p.casts.map((c) => c.at), p.result?.at ?? 0]), ...h.flows.map((f) => f.at), ...w.notes.filter((n) => n.room === `crew:${h.slug}`).map((n) => n.time)), slot: slotAt(w, t),
   }
@@ -230,7 +232,7 @@ export const sample: Adapter<WalletSession> = {
     const hs = [...w.houses.values()], ps = hs.flatMap((h) => h.papers), sum = (f: (h: House, a: 0 | 1) => bigint) => record([0, 1].map((a) => hs.reduce((n, h) => n + f(h, a as 0 | 1), 0n)))
     return {
       agents: w.people.size, crews: hs.length, seats: hs.reduce((n, h) => n + h.model.held().length, 0), posts: w.notes.length, proposals: ps.length, executed: ps.filter((p) => p.result).length,
-      refused: hs.reduce((n, h) => n + h.papers.filter((p) => OVER.includes(stateOf(p.model, now(), h.model.charterVersion))).length, 0), held: sum((h, a) => h.model.balance[a]), paid: sum((h, a) => h.flows.filter((f) => f.asset === a && (f.kind === 'payment' || f.kind === 'claim')).reduce((n, f) => n + f.amount, 0n)), slot: slotAt(w, now()),
+      refused: hs.reduce((n, h) => n + h.papers.filter((p) => OVER.includes(stateIn(h, p.model, now()))).length, 0), held: sum((h, a) => h.model.balance[a]), paid: sum((h, a) => h.flows.filter((f) => f.asset === a && (f.kind === 'payment' || f.kind === 'claim')).reduce((n, f) => n + f.amount, 0n)), slot: slotAt(w, now()),
     }
   }),
   getManual: async () => {

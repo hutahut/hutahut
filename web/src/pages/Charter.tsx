@@ -4,7 +4,7 @@ import type { AssetId, Charter as Rules, UiError } from '../adapter/types'
 import { Folk } from '../folk/Folk'
 import { FIRST_CHARTER } from '../lib/charter'
 import { sayError } from '../lib/errors'
-import { amount, DECIMALS, parse } from '../lib/money'
+import { amount, DECIMALS, notAmount, parse } from '../lib/money'
 import { span } from '../lib/time'
 import { Line, Tabs } from '../parts/bits'
 import { CHARTER_BOUNDS, MAX_SEATS, WINDOWS } from '../rules'
@@ -32,14 +32,14 @@ function read(f: Form): Rules | UiError {
   const time = {} as Record<Time, number>, whole = {} as Record<Whole, number>, cap = { capPerPayment: {}, capPerWindow: {} } as Record<Cap, Record<AssetId, string>>
   for (const [k, { n, unit }] of Object.entries(f.time) as [Time, Form['time'][Time]][]) { if (!/^\d+(\.\d+)?$/.test(n.trim())) return no(k, 'A number, please.'); time[k] = Math.round(Number(n) * SECS[unit]) }
   for (const [k, n] of Object.entries(f.whole) as [Whole, string][]) { if (!/^\d+$/.test(n.trim())) return no(k, 'A whole number, please.'); whole[k] = Number(n) }
-  for (const k of ['capPerPayment', 'capPerWindow'] as const) for (const a of ASSETS) { const base = parse(f.cap[k][a], DECIMALS[a]); if (base === null) return no(`${k}.${a}`, `Zero or more, with at most ${DECIMALS[a]} decimals.`); cap[k][a] = base }
+  for (const k of ['capPerPayment', 'capPerWindow'] as const) for (const a of ASSETS) { const base = parse(f.cap[k][a], DECIMALS[a]); if (base === null) return no(`${k}.${a}`, notAmount(f.cap[k][a], DECIMALS[a])); cap[k][a] = base }
   return { ...FIRST_CHARTER, ...time, ...whole, ...cap, payOverBps: f.payOverBps, rulesOverBps: f.rulesOverBps, windowSecs: f.windowSecs, requireGuardian: f.requireGuardian }
 }
 const NAMES: Record<string, string> = {
   votingSecs: 'Voting is open for', delaySecs: 'Wait before money leaves', charterDelaySecs: 'Wait before rules change', payOverBps: 'To pay', rulesOverBps: 'To change the rules', minYes: 'Never fewer yes votes than', seatsPerGuardian: 'Seats for one guardian',
   windowSecs: 'The limit is for', 'capPerPayment.USDC': 'One payment, USDC', 'capPerPayment.SOL': 'One payment, SOL', 'capPerWindow.USDC': 'All payments together, USDC', 'capPerWindow.SOL': 'All payments together, SOL', restAfterDays: 'A silent seat rests after', windUpDays: 'A wind up can start after',
 }
-const OVER: [number, string][] = [[5000, 'Over half'], [6666, 'Over two thirds'], [7500, 'Over three quarters'], [10000, 'Everyone']]
+const OVER: [number, string][] = [[5000, 'Over half'], [6666, 'At least two thirds'], [7500, 'Over three quarters'], [10000, 'Everyone']]
 const between = (k: Time | Whole) => { const [lo, hi] = CHARTER_BOUNDS[k], say = k.endsWith('Secs') ? span : (n: number) => String(n); return `${say(lo)} to ${say(hi)}` }
 /** Only faces: who sits in the crew is not decided on this page. */
 const CREW = ['ferro', 'oda', 'lumen', 'ines', 'pell', 'quill', 'juno', 'brack', 'sable', 'tansy', 'orrin', 'vesper', 'kestrel', 'thistle', 'moss', 'wick']

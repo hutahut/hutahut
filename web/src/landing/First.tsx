@@ -9,6 +9,10 @@ import { openIn } from './opening'
 import { beatAt, yardOf, type Beat } from './play'
 
 const base = import.meta.env.BASE_URL, COMING = 1700, FROM = .46
+/** How long the word may stand still while the yard loads, in ms. Then the door opens on the still picture, and the yard comes when it is there. */
+const LONGEST = 2500
+/** A page that is taken down puts the opening away a moment later. React puts every page up twice while somebody develops, and the second time takes it over instead. */
+let away = 0
 /** A second of the first story in which three windows are lit: what a page without motion shows. */
 const STILL = 8.6
 const near = (a: number, b: number, dt: number, k: number) => { const c = a + (b - a) * (1 - Math.exp(-dt * k)); return Math.abs(c - b) < .004 ? b : c }
@@ -21,7 +25,8 @@ export function First() {
   const [came, setCame] = useState(() => !document.getElementById('first') || seen())
   run.current = runs
   useEffect(() => {
-    let yard: Yard | null = null, gone = false, frame = 0, seenAt = true, size = 1
+    clearTimeout(away)
+    let yard: Yard | null = null, gone = false, stands = false, late = 0, frame = 0, seenAt = true, size = 1
     const el = box.current!, first = document.getElementById('first'), opening = !!first && !seen(), phone = matchMedia('(max-width: 760px), (pointer: coarse)').matches
     const show = opening ? openIn(first!) : null
     let open: () => void = () => {}
@@ -30,9 +35,11 @@ export function First() {
     /* Seconds of the story, of the scene and of the opening. The opening ends at once when somebody presses anything. */
     let t = calm() ? STILL : 0, world = 0, inn = opening ? FROM : 1, before = 0, told = -1
     const now = { light: [0, 0, 0, 0, 0], frozen: [0, 0, 0, 0, 0], wait: 0, lid: 0 }
-    const keys = ['pointerdown', 'keydown', 'wheel'], skip = () => { inn = 1; show?.stop(); end() }
-    const end = () => { see(); setCame(true); keys.forEach((e) => removeEventListener(e, skip)) }
-    if (show) keys.forEach((e) => addEventListener(e, skip, { passive: true }))
+    const keys = ['pointerdown', 'keydown', 'wheel'], deaf = () => keys.forEach((e) => removeEventListener(e, skip)), end = () => { see(); setCame(true); deaf() }
+    /** The page can be used from here on, whether the yard is there or its still picture. */
+    const clear = () => { open(); first?.classList.add('bye'); setTimeout(() => first?.remove(), 460) }
+    const skip = () => { inn = 1; show?.stop(); end(); clear() }
+    if (show) { keys.forEach((e) => addEventListener(e, skip, { passive: true })); void show.built.then(() => { if (!gone) late = window.setTimeout(async () => { if (stands) return; await show.go(); if (!gone && !stands) skip() }, LONGEST) }) }
     function draw(dt: number) {
       const b = beatAt(t), y = yardOf(b), snap = dt === 0
       now.light = now.light.map((v, i) => (snap ? y.light[i] : near(v, y.light[i], dt, 3.4))); now.frozen = now.frozen.map((v, i) => (snap ? y.frozen[i] : near(v, y.frozen[i], dt, 3)))
@@ -68,14 +75,14 @@ export function First() {
         if (show) { await show.built; if (gone) return }
         await yard.warm()
         if (gone) return
-        draw(0); setUp(true); open(); shape.observe(el); watch.observe(el)
+        stands = true; draw(0); setUp(true); open(); shape.observe(el); watch.observe(el)
         addEventListener('pointermove', lean, { passive: true })
         if (show) { await show.go(); if (gone) return; draw(0) }
-        requestAnimationFrame((ms) => { first?.classList.add('bye'); setTimeout(() => first?.remove(), 460); before = ms; frame = requestAnimationFrame(step) })
-      } catch { /* No WebGL here. The picture stays, and the line below still tells the story. */ if (show) await show.go(); if (gone) return; first?.classList.add('bye'); setTimeout(() => first?.remove(), 460); open(); see(); setCame(true); before = performance.now(); let last = before; const tell = (ms: number) => { frame = requestAnimationFrame(tell); const d = Math.max(0, ms - last) / 1000; last = ms; if (run.current && !document.hidden) t += Math.min(.1, d); if (Math.abs(t - told) > .12) { told = t; setBeat(beatAt(t)) } }; frame = requestAnimationFrame(tell) }
+        requestAnimationFrame((ms) => { clear(); before = ms; frame = requestAnimationFrame(step) })
+      } catch { /* No WebGL here. The picture stays, and the line below still tells the story. */ stands = true; if (show) await show.go(); if (gone) return; clear(); end(); before = performance.now(); let last = before; const tell = (ms: number) => { frame = requestAnimationFrame(tell); const d = Math.max(0, ms - last) / 1000; last = ms; if (run.current && !document.hidden) t += Math.min(.1, d); if (Math.abs(t - told) > .12) { told = t; setBeat(beatAt(t)) } }; frame = requestAnimationFrame(tell) }
     }
     void start()
-    return () => { gone = true; cancelAnimationFrame(frame); end(); removeEventListener('pointermove', lean); watch.disconnect(); shape.disconnect(); yard?.stop(); show?.stop(); first?.remove() }
+    return () => { gone = true; clearTimeout(late); cancelAnimationFrame(frame); deaf(); removeEventListener('pointermove', lean); watch.disconnect(); shape.disconnect(); yard?.stop(); show?.stop(); away = window.setTimeout(() => { if (show) see(); first?.remove() }) }
   }, [])
   return (
     <section className={`first${came ? '' : ' coming'}`} aria-labelledby="h1">

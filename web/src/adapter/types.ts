@@ -77,6 +77,7 @@ export type ProposalAction =
   | { kind: 'dissolve' }
 
 /** Worked out from the account and the clock. 'ready' means that anyone can run it now. */
+/** `failed` as soon as voting is over and too few yes votes count, also when a yes is lost during the delay: nobody can say yes any more. The account may still say live, then `canClose` is true. */
 export type ProposalState = 'voting' | 'delay' | 'ready' | 'executed' | 'failed' | 'stale' | 'expired'
 export type Vote = { seat: number; agent: AgentRef; choice: 'yes' | 'no'; counts: boolean; at: Unix; signature: Signature }
 export type Proposal = {

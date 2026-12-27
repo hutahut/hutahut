@@ -80,10 +80,15 @@ test('only a proposal that is over and still open on the chain can be closed', a
 test('the examples on the landing end as the rules say', async () => {
   const [{ CASES, decide }] = await load('/src/landing/cases.ts')
   assert.deepEqual(CASES.map((c) => decide(c).refused), [null, 'VotesWithdrawn', 'VotesWithdrawn', 'OverPaymentCap'])
+  const says = ['yes', 'no', 'none', 'frozen']
+  for (let n = 0; n < 1024; n++) { const seats = Array.from({ length: 5 }, (_, i) => says[(n >> (2 * i)) & 3]), yes = seats.filter((s) => s === 'yes').length, end = decide({ usdc: 40, seats }); assert.equal(end.refused === null, yes >= 3, seats.join()); assert.equal(end.yes, yes, seats.join()) }
   for (const usdc of [40, 90, 400]) for (let n = 0; n <= 5; n++) assert.equal(decide({ usdc, seats: Array.from({ length: 5 }, (_, i) => (i < n ? 'yes' : 'none')) }).refused === null, usdc <= 100 && n >= 3, `${usdc} USDC, ${n} yes`)
 })
 test('an amount is never read as ten times what was typed', async () => {
-  const [{ parse }] = await load('/src/lib/money.ts')
+  const [{ parse, notAmount }] = await load('/src/lib/money.ts')
   for (const [text, want] of [['0.5', '500000'], ['1,500', '1500000000'], ['1,500.25', '1500250000'], ['12', '12000000'], ['.5', '500000'], ['18446744073709.551615', '18446744073709551615']]) assert.equal(parse(text, 6), want, text)
-  for (const text of ['0,5', '2,50', '1,5', '1,50,000', '1.500,25', ',5', '1,', '', '-1', '1e6', '0.1234567', '18446744073709.551616', '99999999999999999999']) assert.equal(parse(text, 6), null, text)
+  for (const text of ['0,5', '0,500', '0,001', '00,500', '2,50', '1,5', '1,50,000', '1.500,25', ',5', '1,', '', '-1', '1e6', '0.1234567', '18446744073709.551616', '99999999999999999999']) assert.equal(parse(text, 6), null, text)
+  for (const text of ['0,5', '0,500', '1,50', ',5']) assert.match(notAmount(text, 6), /Use a dot/, text)
+  for (const [text, decimals] of [['99999999999', 9], ['18446744074', 9], ['18,446,744,074', 9], ['99999999999999999999', 6]]) assert.match(notAmount(text, decimals), /more than there can be/, text)
+  for (const text of ['0.1234567', '-1', '1e6', '1,50,000', '']) assert.match(notAmount(text, 6), /at most 6 decimals/, text)
 })

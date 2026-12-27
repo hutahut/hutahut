@@ -2,7 +2,7 @@ import { useEffect, useReducer, useRef, useState, type CSSProperties, type FormE
 import type { AssetId, TryState, TryStep } from '../adapter/types'
 import { moodOf } from '../folk/Crowd'
 import { Folk } from '../folk/Folk'
-import { amount, DECIMALS, money, parse } from '../lib/money'
+import { amount, DECIMALS, money, notAmount, parse } from '../lib/money'
 import { span } from '../lib/time'
 import { STATE } from '../lib/words'
 import { say } from '../lib/errors'
@@ -92,7 +92,7 @@ function Propose({ go, again }: { go: (m: { asset: AssetId; amount: string }) =>
   return (
     <><h2>{again ? 'Propose the next payment' : 'Propose a payment'}</h2>
     <form onSubmit={send} noValidate>
-      <Put label="How much" wrong={text && !ok ? (base === '0' ? 'More than zero.' : `A number with at most ${DECIMALS[asset]} decimals.`) : null}>{(tied) => <input {...tied} className="input fig" inputMode="decimal" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} />}</Put>
+      <Put label="How much" wrong={text && !ok ? (base === '0' ? 'More than zero.' : notAmount(text, DECIMALS[asset])) : null}>{(tied) => <input {...tied} className="input fig" inputMode="decimal" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} />}</Put>
       <Tabs value={asset} onChange={setAsset} of={[['USDC', 'USDC'], ['SOL', 'SOL']]} label="Asset" /><button type="submit" className="btn go" disabled={!ok}>Propose it</button>
     </form><p className="small">The charter lets {ONCE} leave at once. Ask for more, if you like.</p></>
   )
