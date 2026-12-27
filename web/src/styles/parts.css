@@ -38,3 +38,4 @@
   .folk:not(.rest, .ice, .yes) .eyes { transform-box: fill-box; transform-origin: 50% 55%; animation: blink 6s var(--d) infinite } @keyframes blink { 0%, 95.5%, 100% { transform: none } 97.6% { transform: scaleY(.08) } }
   .folk.whole:not(.ice) .who-head { animation: breathe 3s var(--d) ease-in-out infinite alternate } .folk.whole.rest .who-head { animation-duration: 4.6s } @keyframes breathe { to { transform: translateY(2.6px) } }
 }
+.fold p { max-width: 68ch }
