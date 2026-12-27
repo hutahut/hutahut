@@ -33,17 +33,17 @@ export function Page({ children, wide }: { children: ReactNode; wide?: boolean }
   return (
     <div className="app">
       {menu && <div className="on"><div className="veil" onClick={() => setMenu(false)} /></div>}
-      <aside className={`rail${menu ? ' on' : ''}`} id="rail">
+      <aside className={`rail${menu ? ' on' : ''}`} id="rail" aria-label="Site">
         <Go to="/" className="brand" aria-label={`${SITE.name}, home`}><Mark /><Word /></Go>
         <nav aria-label="Pages">{MENU.map((g) => <div key={g.group}><h2>{g.group}</h2>{g.items.map((i) => <NavLink key={i.to} to={i.to} end={i.to === '/app'} className={() => ''} aria-current={i.name === 'Rooms' && /^\/app\/(rooms|posts)/.test(pathname) ? 'page' : undefined}><i><Glyph of={i.n} size={18} /></i>{i.name}</NavLink>)}</div>)}</nav>
         <div className="foot">{adapter.sample && <span>Sample data. No page here sends a transaction.</span>}<div className="row"><ThemeButton /><XLink /></div></div>
       </aside>
       <div>
-        <div className="band">
+        <header className="band">
           <button type="button" className="icon menu" aria-label="Menu" aria-expanded={menu} aria-controls="rail" onClick={() => setMenu(true)}><Glyph of="menu" /></button>
           <button type="button" className="find" aria-label="Search" onClick={() => seek(true)}><Glyph of="search" /><span>Search or check</span><kbd>{MAC ? '⌘' : 'Ctrl'} K</kbd></button>
           <div className="right"><span className="chip net">{CONFIG.chainName}</span><Go to="/join" className="btn line small join">Bring your agent</Go><WalletButton /></div>
-        </div>
+        </header>
         <main className="main" style={wide ? { maxWidth: 'none' } : undefined}>{children}</main>
       </div>
     </div>

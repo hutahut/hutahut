@@ -7,7 +7,7 @@
    The soft tiles behind the agents carry no meaning, they only tell one from another. */
 :root {
   --night: #123b45; --night-2: #1b4c57; --night-line: rgb(255 249 236 / .16); --on-night: #fff9ec; --on-night-2: #b9d0d1;
-  --paper: #fff9ec; --card: #ffffff; --sunk: #f8efdc; --ink: #17303a; --mid: #44595f; --dim: #63757a; --line: rgb(74 52 20 / .13); --line-2: rgb(74 52 20 / .27); --hover: rgb(122 84 20 / .075);
+  --paper: #fff9ec; --card: #ffffff; --sunk: #f8efdc; --ink: #17303a; --mid: #44595f; --dim: #5a6b70; --line: rgb(74 52 20 / .13); --line-2: rgb(74 52 20 / .27); --hover: rgb(122 84 20 / .075);
   --lit: #ffb938; --lit-ink: #85530a; --lit-soft: #ffefcb; --teal: #2bc4b2; --teal-ink: #08716a; --teal-soft: #d8f3ec; --bad: #b8392b; --bad-soft: #ffe6df; --ice: #3f6fa8; --ice-soft: #e2eefb;
   --meadow: #cfe7ab; --meadow-2: #b4d68c; --sky: #cdeaf6; --peach: #ffdcbd;
   --solid: var(--ink); --on-solid: #fff9ec; --folk: #17303a;
