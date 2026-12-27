@@ -1,9 +1,9 @@
 /* the hut: one seat */
-.h .wall { fill: currentColor; transition: opacity 250ms } .h .door { fill: transparent; transition: fill 250ms } .h.lit .door { fill: var(--lit) } .h.lit .wall { fill: currentColor }
-.h.no .wall { opacity: .55 } .h .bar { stroke: var(--bad); stroke-width: 6.5; stroke-linecap: round; fill: none } .h.no .door { fill: transparent }
+.h .wall { fill: currentColor; transition: opacity 250ms } .h .pane { fill: transparent; transition: fill 250ms } .h.lit .pane { fill: var(--lit) } .h.lit .wall { fill: currentColor }
+.h.no .wall { opacity: .55 } .h .bar { stroke: var(--bad); stroke-width: 6.5; stroke-linecap: round; fill: none } .h.no .pane { fill: transparent }
 .h.frozen .wall { fill: var(--ice); opacity: .6 } .h .snow { stroke: var(--ice); stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; fill: none }
 .h.empty .wall { fill: none; stroke: currentColor; stroke-width: 3; stroke-dasharray: 5 5; opacity: .6 }
-.h.lit .door { stroke: var(--lit); stroke-width: 5 }
+.h.lit .pane { stroke: var(--lit); stroke-width: 5 }
 .hut { overflow: visible } .cmark, .plan { color: var(--ink) } .cmark { flex: none; overflow: visible } .cmark .h.empty .wall { stroke-width: 6; stroke-dasharray: none; opacity: .4 }
 .well { fill: var(--teal) }
 .plan { width: 100%; height: auto; max-height: 460px } .plan .path { fill: none; stroke: var(--line); stroke-width: 14 } .plan line { stroke: var(--line-2); stroke-width: 1.5; stroke-dasharray: 2 6; stroke-linecap: round } .plan line.lit { stroke: var(--lit); stroke-width: 3.5; stroke-dasharray: none }

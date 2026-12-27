@@ -14,7 +14,7 @@ export function lookOf(agent: Pick<AgentRef, 'state'>, o: { vote?: { choice: 'ye
 /** One hut of the mark. Its door is the window that lights up. */
 export const HutShape = ({ look }: { look: HutLook }) => (
   <g className={`h ${look}`}>
-    <path className="wall" d={HOUSE} /><path className="door" d="M-8.5 -51.7V-70.2A8.5 8.5 0 0 1 8.5 -70.2V-51.7Z" />
+    <path className="wall" d={HOUSE} /><path className="pane" d="M-8.5 -51.7V-70.2A8.5 8.5 0 0 1 8.5 -70.2V-51.7Z" />
     {look === 'frozen' && <path className="snow" d="M-35 -68L0 -103L35 -68" />}
     {look === 'no' && <path className="bar" d="M-9 -78L9 -56M9 -78L-9 -56" />}
   </g>
