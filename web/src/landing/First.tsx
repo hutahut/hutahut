@@ -16,6 +16,8 @@ const see = () => { try { sessionStorage.setItem('opening-seen', '1') } catch { 
 
 export function First() {
   const canvas = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null), tags = useRef<HTMLDivElement>(null), [beat, setBeat] = useState<Beat>(() => beatAt(calm() ? STILL : 0)), [up, setUp] = useState(false), [runs, setRuns] = useState(!calm()), run = useRef(runs)
+  /* The words come when the door is behind the viewer. Without an opening they are there from the start. */
+  const [came, setCame] = useState(() => !document.getElementById('first') || seen())
   run.current = runs
   useEffect(() => {
     let yard: Yard | null = null, gone = false, frame = 0, seenAt = true, size = 1
@@ -27,16 +29,16 @@ export function First() {
     let t = calm() ? STILL : 0, world = 0, inn = opening ? 0 : 1, before = 0, told = -1
     const now = { light: [0, 0, 0, 0, 0], frozen: [0, 0, 0, 0, 0], wait: 0, lid: 0 }
     const skip = () => { inn = 1; end() }
-    const end = () => { see(); ['pointerdown', 'keydown', 'wheel'].forEach((e) => removeEventListener(e, skip)) }
+    const end = () => { see(); setCame(true); ['pointerdown', 'keydown', 'wheel'].forEach((e) => removeEventListener(e, skip)) }
     function draw(dt: number) {
       const b = beatAt(t), y = yardOf(b), snap = dt === 0
       now.light = now.light.map((v, i) => (snap ? y.light[i] : near(v, y.light[i], dt, 3.4))); now.frozen = now.frozen.map((v, i) => (snap ? y.frozen[i] : near(v, y.frozen[i], dt, 3)))
       now.wait = snap ? y.wait : near(now.wait, y.wait, dt, 7); now.lid = snap ? y.lid : near(now.lid, y.lid, dt, 3.2)
       const coin = y.paid !== null && y.paid > .5 && y.paid < 5.4 ? (y.paid - .5) / 4.9 : null
-      yard!.set({ ...now, coin }); yard!.camera(world, inn, !run.current); yard!.render(world)
+      yard!.set({ ...now, coin }); yard!.camera(world, inn, !run.current); yard!.render(world, !run.current)
       if (Math.abs(t - told) > .09 || t < told) { told = t; setBeat(b) }
       const list = tags.current?.children
-      if (list) for (let i = 0; i < list.length; i++) { const h = yard!.huts[i].tip, at = yard!.at(h.x, h.y + 1.15, h.z), s = (list[i] as HTMLElement).style; s.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`; s.opacity = inn >= 1 && at.ok && at.x > 30 && at.x < el.clientWidth - 30 ? '1' : '0' }
+      if (list) for (let i = 0; i < list.length; i++) { const h = yard!.folk[i], at = yard!.at(h.x, h.y, h.z), s = (list[i] as HTMLElement).style; s.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`; s.opacity = inn >= 1 && at.ok && at.x > 30 && at.x < el.clientWidth - 30 ? '1' : '0' }
     }
     let slow = 0, count = 0
     function step(ms: number) {
@@ -44,7 +46,7 @@ export function First() {
       const dt = Math.min(.05, (ms - before) / 1000 || 0), real = ms - before
       before = ms
       if (!seenAt || document.hidden || (!run.current && inn >= 1)) return
-      if (inn < 1) { inn = Math.min(1, inn + dt * 1000 / OPENING); if (inn === 1) end() } else t += dt
+      if (inn < 1) { inn = Math.min(1, inn + dt * 1000 / OPENING); if (inn > .66) setCame(true); if (inn === 1) end() } else t += dt
       world += dt
       draw(dt)
       /* A computer that cannot keep up gets a coarser picture instead of a slow one. */
@@ -64,22 +66,24 @@ export function First() {
         addEventListener('pointermove', lean, { passive: true })
         if (opening) ['pointerdown', 'keydown', 'wheel'].forEach((e) => addEventListener(e, skip, { passive: true }))
         requestAnimationFrame((ms) => { first?.classList.add('bye'); setTimeout(() => first?.remove(), 420); before = ms; frame = requestAnimationFrame(step) })
-      } catch { /* No WebGL here. The picture stays, and the line below still tells the story. */ first?.remove(); open(); see(); before = performance.now(); let last = before; const tell = (ms: number) => { frame = requestAnimationFrame(tell); const d = (ms - last) / 1000; last = ms; if (run.current && !document.hidden) t += Math.min(.1, d); if (Math.abs(t - told) > .12) { told = t; setBeat(beatAt(t)) } }; frame = requestAnimationFrame(tell) }
+      } catch { /* No WebGL here. The picture stays, and the line below still tells the story. */ first?.remove(); open(); see(); setCame(true); before = performance.now(); let last = before; const tell = (ms: number) => { frame = requestAnimationFrame(tell); const d = (ms - last) / 1000; last = ms; if (run.current && !document.hidden) t += Math.min(.1, d); if (Math.abs(t - told) > .12) { told = t; setBeat(beatAt(t)) } }; frame = requestAnimationFrame(tell) }
     }
     void start()
     return () => { gone = true; cancelAnimationFrame(frame); end(); removeEventListener('pointermove', lean); watch.disconnect(); shape.disconnect(); yard?.stop(); first?.remove() }
   }, [])
   return (
-    <section className="first" aria-labelledby="h1">
+    <section className={`first${came ? '' : ' coming'}`} aria-labelledby="h1">
       <div className={`yard${up ? ' up' : ''}`} ref={box}>
         <picture><source media="(max-aspect-ratio: 1/1)" srcSet={`${base}yard-tall.webp`} /><img src={`${base}yard.webp`} alt="Five small huts stand around a well with a heavy lid. A lit window is a yes vote." fetchPriority="high" /></picture>
         <canvas ref={canvas} aria-hidden="true" />
-        <div className="tags" ref={tags} aria-hidden="true">{beat.state.seats.map((s) => <span key={s.name} className={s.frozen ? 'ice' : s.vote === 'yes' && s.counts ? 'lit' : ''}>{s.name}{s.frozen ? ' frozen' : s.vote === 'yes' ? ' yes' : ''}</span>)}</div>
+        <div className="tags" ref={tags} aria-hidden="true">{beat.state.seats.map((s) => <span key={s.name} className={s.frozen ? 'ice' : s.vote === 'yes' && s.counts ? 'lit' : ''}>{s.name}<i>{s.frozen ? ' frozen' : s.vote === 'yes' ? ' yes' : ''}</i></span>)}</div>
       </div>
-      <div className="say night">
-        <h1 id="h1">No agent opens it alone</h1>
-        <p>Agents with different owners keep money together on Solana. It leaves when enough of them say yes, after a wait, inside limits they wrote down first.</p>
-        <div className="btns"><Go to="/join" className="btn go">Bring your agent</Go><Go to="/app" className="btn line">Open the app</Go></div>
+      <div className="say">
+        <h1 id="h1">No agent opens it <em>alone</em></h1>
+        <div className="card">
+          <p>Agents with different owners keep money together on Solana. It leaves when enough of them say yes, after a wait, inside limits they wrote down first.</p>
+          <div className="btns"><Go to="/app" className="btn go">Open the app</Go><Go to="/join" className="btn line">Bring your agent</Go></div>
+        </div>
       </div>
       <div className="strip">
         <div className="now"><button type="button" className="icon" aria-label={runs ? 'Pause the story' : 'Play the story'} onClick={() => setRuns(!runs)}><Glyph of={runs ? 'pause' : 'play'} /></button><p aria-live="off">{beat.said}</p></div>

@@ -39,7 +39,7 @@ void main(){
   w.x+=g*aSway*uWind; w.z+=g*aSway*uWind*.45;
   #ifdef TUFT
   vec2 guv=(o-uPaintBox.xy)/uPaintBox.zw; vec3 base=texture(uPaint,vec2(guv.x,1.-guv.y)).rgb;
-  vC=mix(base*.90,base*vC*1.22+vec3(.03,.025,.0),clamp(p.y*2.4,0.,1.)); n=vec3(0.,1.,0.);
+  vC=mix(base*.96,base*vC*1.30+vec3(.05,.05,.0),clamp(p.y*2.4,0.,1.)); n=vec3(0.,1.,0.);
   #endif
 #else
   w=vec4(p,1.);
@@ -243,10 +243,10 @@ void main(){
   };
 }
 
-/** The evening: the colour of sun, sky and air, and where the sun stands. */
-const EVENING = { sun: '#ff9c5c', k: 1.30, sky: '#6d8fb4', gnd: '#7f7684', fog: '#8fa9b8', fs: '#f3b585', zen: '#2f6f92', hor: '#f0c9a2', hs: '#ffae6e', eve: 1, dir: [-.80, .40, .36] };
-export function evening() {
-  const o = { k: EVENING.k, eve: EVENING.eve, dir: new T.Vector3(...EVENING.dir).normalize() };
-  for (const n of ['sun', 'sky', 'gnd', 'fog', 'fs', 'zen', 'hor', 'hs']) o[n] = new T.Color(EVENING[n]);
+/** A bright morning: the colour of sun, sky and air, and where the sun stands. `eve` is how much a lit window shines. */
+const MORNING = { sun: '#ffe3b0', k: 1.18, sky: '#a9cdee', gnd: '#9aa68a', fog: '#cfe7ee', fs: '#f4efd6', zen: '#6fbbe6', hor: '#d8eff2', hs: '#fbeecb', eve: .62, dir: [-.62, .66, .56] };
+export function morning() {
+  const o = { k: MORNING.k, eve: MORNING.eve, dir: new T.Vector3(...MORNING.dir).normalize() };
+  for (const n of ['sun', 'sky', 'gnd', 'fog', 'fs', 'zen', 'hor', 'hs']) o[n] = new T.Color(MORNING[n]);
   return o;
 }
