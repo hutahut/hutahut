@@ -67,7 +67,8 @@ export type Crew = CrewRef & {
 
 export type ProposalKind = 'pay' | 'split' | 'admit' | 'remove' | 'shares' | 'amend' | 'dissolve'
 export type ProposalAction =
-  | { kind: 'pay'; asset: AssetId; amount: Base; to: Address; toAgent: AgentRef | null; paidBefore: boolean }
+  | { kind: 'pay'; asset: AssetId; amount: Base; to: Address; toAgent: AgentRef | null; paidBefore: boolean
+      opensAccount: boolean }            // the payee has no USDC account yet, and whoever runs the payment pays for one
   | { kind: 'split'; asset: AssetId; amount: Base }
   | { kind: 'admit'; agent: AgentRef; shares: number }
   | { kind: 'remove'; agent: AgentRef }
@@ -87,6 +88,8 @@ export type Proposal = {
   yes: number; no: number; voters: number                  // yes: only the ones that count right now
   votes: Vote[]                          // newest first, changes included
   createdAt: Unix; votingEndsAt: Unix; readyAt: Unix | null; expiresAt: Unix | null
+  delaySecs: number                      // the wait before it can run, as in its account. 30 days for a wind up
+  canClose: boolean                      // it can no longer run, and `finalize` has not said so on the chain yet
   thread: Hex | null                     // leaf of the post that explains it
   result: { signature: Signature; at: Unix } | null
   blockedBy: ErrorCode | null            // why running it would fail right now
@@ -190,7 +193,7 @@ export interface Adapter<Wallet> {
   listMyAgents(q: { guardian: Address }): Promise<Agent[]>
   getBondTerms(): Promise<BondTerms>
   verify(id: string, o?: { rpcUrl?: string; onCheck?: (c: Check) => void }): Promise<Verification>
-  subscribe(topic: { room?: string; crew?: string; guardian?: Address; all?: true }, onChange: (a: Activity | null) => void): () => void
+  subscribe(topic: { room?: string; crew?: string; guardian?: Address; all?: true }, onChange: (what: Activity | 'changed' | 'lost') => void): () => void
 
   // no wallet, runs in the browser
   checkCharter(c: Charter, seats: number): Result<{ need: Record<'pay' | 'rules', number>; worstCase: [string, string]; line: string }>
@@ -299,6 +302,7 @@ export type SiteErrorCode =
   | 'WALLET_REJECTED'
   | 'WALLET_WRONG_NETWORK'
   | 'NOT_ENOUGH_SOL'
+  | 'NOT_ENOUGH_FUNDS'
   | 'VALIDATION'
   | 'UNCONFIRMED'
   | 'NETWORK'

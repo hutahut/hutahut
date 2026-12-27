@@ -70,7 +70,7 @@ export const adapter = new Proxy(sample, {
     const real = of[name]
     if (typeof real !== 'function' || NOW.includes(name)) return real
     /* On a stale day something changes after a moment, so every page reads again and gets no answer. */
-    if (name === 'subscribe') return (topic: object, tell: (a: Activity | null) => void) => { const off = of.subscribe(topic, tell), t = day === 'stale' ? setTimeout(() => tell(null), 1600) : undefined; return () => { clearTimeout(t); off() } }
+    if (name === 'subscribe') return (topic: object, tell: (what: Activity | 'changed' | 'lost') => void) => { const off = of.subscribe(topic, tell), t = day === 'stale' ? setTimeout(() => tell('lost'), 1600) : undefined; return () => { clearTimeout(t); off() } }
     return async (...a: unknown[]) => {
       const go = (args = a) => (real as (...x: unknown[]) => Promise<unknown>).apply(of, args), reads = READS.test(name)
       switch (day) {

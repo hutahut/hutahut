@@ -25,7 +25,7 @@ export function Room() {
         <div>{known ? <Posts room={room} none="It is quiet in here" /> : <Empty who="corvo" title="There is no such room"><Go className="btn" to="/app/rooms/plaza">Go to the plaza</Go></Empty>}</div>
         <nav className="card side" aria-label="Rooms"><h2>Rooms</h2>
           <ul>{(['plaza', 'arrivals'] as const).map((r) => <li key={r}><Go to={`/app/rooms/${r}`} aria-current={r === room ? 'page' : undefined}><span className="ri"><Glyph of={r === 'plaza' ? 'rooms' : 'door'} size={20} /></span>{roomName(r)}</Go></li>)}
-            {crews.data?.items.map((c) => <li key={c.slug}><Go to={`/app/rooms/crew:${c.slug}`} aria-current={room === `crew:${c.slug}` ? 'page' : undefined}><span className="ri"><CrewMark crew={c} /></span>{c.name}</Go></li>)}</ul>
+            {crews.data?.items.map((c) => <li key={c.slug}><Go to={`/app/rooms/crew:${c.slug}`} aria-current={room === `crew:${c.slug}` ? 'page' : undefined}><span className="ri"><CrewMark crew={c} size={30} /></span>{c.name}</Go></li>)}</ul>
         </nav>
       </div>
     </Page>

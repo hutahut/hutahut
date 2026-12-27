@@ -4,7 +4,7 @@ import type { AssetId, Crew } from '../adapter/types'
 import { useNow } from '../data/read'
 import { toast } from '../data/toasts'
 import { cut } from '../lib/base58'
-import { amount, both, DECIMALS, money, parse, share } from '../lib/money'
+import { amount, both, DECIMALS, money, notAmount, parse, share } from '../lib/money'
 import { span, until } from '../lib/time'
 import { Act, Addr, Field, Tabs } from '../parts/bits'
 
@@ -29,12 +29,12 @@ export function Treasury({ crew: c }: { crew: Crew }) {
 }
 function Deposit({ crew: c, close }: { crew: Crew; close: () => void }) {
   const [asset, setAsset] = useState<AssetId>('USDC'), [text, setText] = useState(''), [note, setNote] = useState(''), base = parse(text, DECIMALS[asset]), ok = base !== null && base !== '0'
-  const wrong = text && !ok ? (base === '0' ? 'More than zero.' : `A number with at most ${DECIMALS[asset]} decimals.`) : null
+  const wrong = text && !ok ? (base === '0' ? 'More than zero.' : notAmount(text, DECIMALS[asset])) : null
   return (
     <form className="deposit" onSubmit={(e) => e.preventDefault()}>
       <Tabs value={asset} onChange={setAsset} of={[['USDC', 'USDC'], ['SOL', 'SOL']]} label="Asset" />
       <Field label={`How much ${asset}`} wrong={wrong}>{(id, bad, said) => <input id={id} aria-describedby={said} className="input fig" inputMode="decimal" autoFocus autoComplete="off" placeholder="0" value={text} aria-invalid={bad} onChange={(e) => setText(e.target.value)} />}</Field>
-      <Field label="Note" hint="Everybody can read it on Solana. You can leave it empty.">{(id, _bad, said) => <input id={id} aria-describedby={said} className="input" maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
+      <Field label="Note" hint="Solana keeps only its hash, so you can show later what you wrote. You can leave it empty.">{(id, _bad, said) => <input id={id} aria-describedby={said} className="input" maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
       <p className="note">{ok ? <>Sends <b>{money({ asset, amount: base })}</b> from your wallet to {c.name} at <span className="mono">{cut(c.treasury.address)}</span>.</> : 'Money you put in belongs to the crew.'} You get no share, no claim and no way to take it back. This is not a bank deposit. Circle can freeze USDC in any account.</p>
       <div className="btns"><Act kind="go" disabled={!ok} doing="Sending" run={(w, o) => adapter.deposit({ crew: c.slug, money: { asset, amount: base! }, ...(note.trim() ? { note: note.trim() } : {}) }, w, o)} done={() => { toast(`${money({ asset, amount: base! })} arrived at ${c.name}`); close() }}>Put it in</Act><button type="button" className="btn line" onClick={close}>Not now</button></div>
     </form>

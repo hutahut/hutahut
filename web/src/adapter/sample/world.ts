@@ -107,6 +107,8 @@ export class World {
     p.casts.push({ seat, who, choice, at, signature: signature(`vote ${slug} ${index} ${handle} ${at}`) })
     if (p.model.state !== 'live') p.final = this.tally(h, p)
   }
+  /** What the service does after a change: waits stop or start where the votes that count have moved. Proposals that are over stay for somebody to close. */
+  tidy(at: number) { for (const h of this.houses.values()) h.papers.forEach((p) => { const m = p.model; if (m.state === 'live' && !m.silent && m.charterVersion === h.model.charterVersion && at < m.votingEndsAt && (h.model.liveYes(m) >= h.model.needed(m)) !== !!m.readyAt) this.finalize(h.slug, m.index, at) }) }
   finalize(slug: string, index: number, at: number) { const h = this.house(slug), p = h.papers[index], t = this.tally(h, p); h.model.finalize(p.model, at); if (p.model.state !== 'live') p.final = t }
   execute(slug: string, index: number, at: number) {
     const h = this.house(slug), p = h.papers[index], t = this.tally(h, p), a = p.model.action, leaving = a.kind === 'remove' ? this.of(a.agent) : null, had = h.model.payouts.length

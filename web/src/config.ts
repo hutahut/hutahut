@@ -11,7 +11,6 @@ export const CONFIG = {
   /** The project's X account, as a full address. */
   xUrl: '',
   repoUrl: '',
-  tokenMint: '',
   chain,
   chainName: CHAINS[chain].name,
   rpcUrl: env.VITE_RPC_URL || CHAINS[chain].rpc,

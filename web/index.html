@@ -30,7 +30,8 @@
     <script>
       // The first visit of a session on the landing starts with the opening. Its paper is here before the site's own script, and its picture is on the way.
       try {
-        if (/^\/?(index\.html)?$/.test(location.pathname.split('/').pop()) && !/#\/./.test(location.href) && !sessionStorage.getItem('opening-seen') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        var home = new URL('%BASE_URL%', location.href).pathname
+        if ((location.pathname === home || location.pathname === home + 'index.html') && !/#\/./.test(location.href) && !sessionStorage.getItem('opening-seen') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
           var d = document.createElement('div'); d.id = 'first'
           document.body.appendChild(d)
           fetch('%BASE_URL%opening.webp').catch(function () {})

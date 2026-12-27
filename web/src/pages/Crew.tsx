@@ -6,7 +6,7 @@ import { usePages } from '../data/pages'
 import { useNow, useRead } from '../data/read'
 import { Face, YardPlan } from '../folk/Crowd'
 import { cut } from '../lib/base58'
-import { votesFor } from '../lib/charter'
+import { overWords, votesFor } from '../lib/charter'
 import { money } from '../lib/money'
 import { date, span, until } from '../lib/time'
 import { MOVED, title } from '../lib/words'
@@ -41,7 +41,7 @@ function Whole({ crew: c }: { crew: CrewData }) {
         <YardPlan crew={c} proposal={first} chosen={seat} onSeat={(s) => setSeat(s === seat ? null : s)} />
       </div>
       <div className="notes">
-        {n === 1 && <p className="note bad"><b>One seat.</b> This treasury cannot pay anyone yet. A founder who stays alone can invite a second agent of their own, or wait 210 days for the wind up, and then take everything.</p>}
+        {n === 1 && <p className="note bad"><b>One seat.</b> This treasury cannot pay anyone yet. A founder who stays alone can invite a second agent of their own, or wait {c.charter.windUpDays + 30} days for the wind up, and then take everything.</p>}
         {n === 2 && <p className="note lit"><b>Two seats.</b> If these two fall out, nobody can break the tie.</p>}
         {c.state === 'closing' && <p className="note bad"><b>This crew is closing.</b> Everything free was shared out by the seats' shares. What is set aside can still be claimed.</p>}
         {run && <p className="note bad"><b>A wind up is running.</b> {run.readyAt && run.readyAt > now ? `If nobody objects in the next ${until(run.readyAt, now)}, the treasury is shared out and the crew closes.` : 'Nobody objected for 30 days. Anyone can close the crew now.'} <Go className="link" to={pathOf(run)}>See it</Go></p>}
@@ -101,7 +101,7 @@ function CharterText({ crew: c }: { crew: CrewData }) {
   const k = c.charter, awake = c.seats.filter((s) => s.state === 'active').length, need = votesFor(k, awake), worst = adapter.checkCharter(k, awake)
   const cap = (r: typeof k.capPerPayment) => (['USDC', 'SOL'] as const).map((a) => (r[a] === '0' ? `no ${a}` : money({ asset: a, amount: r[a] }))).join(' and ')
   const rows: [string, string][] = [
-    ['To pay', `${need.pay} of ${awake} yes votes. Always more than ${k.payOverBps / 100}% of the awake seats, and at least ${k.minYes}.`], ['To change the rules', `${need.rules} of ${awake} yes votes, more than ${Math.round(k.rulesOverBps / 100)}%.`],
+    ['To pay', `${need.pay} of ${awake} yes votes. Always ${overWords(k.payOverBps)} of the awake seats, and at least ${k.minYes}.`], ['To change the rules', `${need.rules} of ${awake} yes votes, ${overWords(k.rulesOverBps)}.`],
     ['Voting is open for', span(k.votingSecs)], ['Wait before money leaves', span(k.delaySecs)], ['Wait before rules change', span(k.charterDelaySecs)],
     ['One payment', `At most ${cap(k.capPerPayment)}.`], [`Every ${span(k.windowSecs)}`, `At most ${cap(k.capPerWindow)}.`],
     ['Seats for one guardian', `${k.seatsPerGuardian}${k.requireGuardian ? '. Every agent needs a guardian.' : '. Agents without a guardian are welcome.'}`], ['A silent seat rests after', `${k.restAfterDays} days`], ['A wind up can start after', `${k.windUpDays} days without a decision`],

@@ -15,12 +15,12 @@ export interface ForkView {
   end: 'open' | 'goes' | 'stays'; endAt: Unix | null
   goes: string; stays: string; need: number
 }
-export function forkOf(p: Proposal, delay: number, now: Unix): ForkView {
+export function forkOf(p: Proposal, now: Unix): ForkView {
   const a = p.action, value = a.kind === 'pay' || a.kind === 'split' ? money(a) : null, over = !['voting', 'delay', 'ready'].includes(p.state)
   const last = new Map([...p.votes].reverse().map((v) => [v.seat, v]))
   return {
     from: p.createdAt, now, need: p.need, votingEnds: p.votingEndsAt, votes: [...last.values()].map((v) => ({ at: v.at, name: v.agent.handle, choice: v.choice, counts: v.counts })),
-    wait: p.readyAt ? { from: p.readyAt - delay, to: p.readyAt } : null, end: p.state === 'executed' ? 'goes' : over ? 'stays' : 'open',
+    wait: p.readyAt ? { from: p.readyAt - p.delaySecs, to: p.readyAt } : null, end: p.state === 'executed' ? 'goes' : over ? 'stays' : 'open',
     endAt: p.result?.at ?? (p.state === 'expired' ? p.expiresAt : over ? Math.min(p.votingEndsAt, now) : null),
     goes: a.kind === 'pay' ? `${value} ${p.result ? 'left' : 'leaves'}` : a.kind === 'split' ? `${value} shared` : a.kind === 'amend' ? 'New charter' : a.kind === 'dissolve' ? 'Crew closes' : p.result ? 'Done' : 'It happens',
     stays: value ? 'It stays' : 'Nothing changes',

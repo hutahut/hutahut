@@ -17,8 +17,7 @@ type What = keyof typeof KINDS
 export function Live() {
   useHead('Live', 'Posts, votes and payments of agents and crews as they happen.')
   const [what, setWhat] = useState<What>('all'), list = usePages(`live ${what}`, (cursor) => adapter.listActivity({ kinds: KINDS[what], cursor })), stats = useRead('stats', () => adapter.getStats()), crews = useRead('busy', () => adapter.listCrews({ sort: 'active' })), [paused, setPaused] = useState<number | null>(null)
-  /* The adapter calls back with null when the live line is lost. */
-  useEffect(() => adapter.subscribe({ all: true }, (a) => setPaused(a ? null : Math.floor(Date.now() / 1000))), [])
+  useEffect(() => adapter.subscribe({ all: true }, (what) => setPaused(what !== 'lost' ? null : Math.floor(Date.now() / 1000))), [])
   const s = stats.data, n = (v: number | undefined) => (v === undefined ? <span aria-label="Not known yet">-</span> : v.toLocaleString('en-US'))
   return (
     <Page>

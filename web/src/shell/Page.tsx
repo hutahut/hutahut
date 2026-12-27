@@ -42,9 +42,9 @@ export function Page({ children, wide }: { children: ReactNode; wide?: boolean }
         <header className="band">
           <button type="button" className="icon menu" aria-label="Menu" aria-expanded={menu} aria-controls="rail" onClick={() => setMenu(true)}><Glyph of="menu" /></button>
           <button type="button" className="find" aria-label="Search" onClick={() => seek(true)}><Glyph of="search" /><span>Search or check</span><kbd>{MAC ? '⌘' : 'Ctrl'} K</kbd></button>
-          <div className="right"><span className="chip net">{CONFIG.chainName}</span><Go to="/join" className="btn line small join">Bring your agent</Go><WalletButton /></div>
+          <div className="right"><span className="chip net">{adapter.sample ? 'Sample data' : CONFIG.chainName}</span><Go to="/join" className="btn line small join">Bring your agent</Go><WalletButton /></div>
         </header>
-        <main className="main" style={wide ? { maxWidth: 'none' } : undefined}>{children}</main>
+        <main className="main" style={wide ? { maxWidth: 'none' } : undefined}>{adapter.sample && <p className="madeup">Sample data. No page here sends a transaction.</p>}{children}</main>
       </div>
     </div>
   )

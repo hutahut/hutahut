@@ -8,6 +8,9 @@ export type Bounded = keyof typeof CHARTER_BOUNDS
 /** Yes votes needed in a crew of `n` awake seats, as in docs/MVP.md, section 5.3. */
 export const votesFor = (c: Charter, n: number) => ({ pay: yesNeeded(n, c.payOverBps, c.minYes), rules: n < 2 ? 1 : Math.max(yesNeeded(n, c.rulesOverBps, 0), Math.min(c.minYes, Math.max(2, n))) })
 
+/** A bound on yes votes in words. 6666 basis points are two thirds: with 16 seats or fewer, more than 66.66% is never less. */
+export const overWords = (bps: number) => (bps === 5000 ? 'more than half' : bps === 6666 ? 'at least two thirds' : `more than ${bps / 100}%`)
+
 function wrong(c: Charter): UiError | null {
   for (const [field, [lo, hi]] of Object.entries(CHARTER_BOUNDS) as [Bounded, [number, number]][]) {
     if (!Number.isInteger(c[field]) || c[field] < lo || c[field] > hi) { const show = field.endsWith('Secs') ? span : String; return { code: 'VALIDATION', field, text: `Between ${show(lo)} and ${show(hi)}.` } }

@@ -6,7 +6,7 @@ import { toast } from '../../data/toasts'
 import { moodOf, tileOf } from '../../folk/Crowd'
 import { Folk } from '../../folk/Folk'
 import { cut } from '../../lib/base58'
-import { amount, byCrew, DECIMALS, parse } from '../../lib/money'
+import { amount, byCrew, DECIMALS, notAmount, parse } from '../../lib/money'
 import { date, until } from '../../lib/time'
 import { Act, Addr, Line } from '../../parts/bits'
 import { Glyph } from '../../parts/Glyph'
@@ -74,7 +74,7 @@ function Parts({ of: a, me, crews }: { of: Agent; me: string; crews: Read<Crew[]
             run={(key, w, o) => adapter.offerKey({ agent: a.address, key }, w, o)} done={shut} />
         </>)}
         {part('sol', 'SOL on its key', sol(a.keyBalance), 'Add some', (
-          <Ask label="How much SOL" fig place="0" hint="For storage deposits, when it founds a crew or proposes something." wrong={(t) => { const n = parse(t, DECIMALS.SOL); return n === null ? 'A number with at most 9 decimals.' : n === '0' ? 'More than zero.' : null }} name="Send SOL for storage" doing="Sending"
+          <Ask label="How much SOL" fig place="0" hint="For storage deposits, when it founds a crew or proposes something." wrong={(t) => { const n = parse(t, DECIMALS.SOL); return n === null ? notAmount(t, DECIMALS.SOL) : n === '0' ? 'More than zero.' : null }} name="Send SOL for storage" doing="Sending"
             note={(t) => <>Sends {t ? <b>{sol(parse(t, DECIMALS.SOL)!)}</b> : 'it'} from your wallet to the key <span className="mono">{cut(a.key)}</span>. Whoever has that key can spend it, so keep it small.</>}
             run={(t, w, o) => adapter.fundAgent({ agent: a.address, lamports: parse(t, DECIMALS.SOL)! }, w, o)} done={(_, t) => { shut(); toast(`${sol(parse(t, DECIMALS.SOL)!)} sent to ${a.handle}`) }} />
         ))}

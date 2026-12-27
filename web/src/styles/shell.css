@@ -28,7 +28,9 @@ kbd { font: 500 13px/1 var(--mono); padding: 5px 8px; border-radius: 999px; back
 .door i { position: absolute; right: 5vw; top: 52%; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #ffe0a0, #e2a948 46%, #96671f); box-shadow: 0 4px 8px rgb(0 0 0 / .35) }
 .door img { position: absolute; left: 50%; top: 50%; width: min(38vh, 52vw); height: auto; translate: -50% -50% }
 
+.madeup { display: none }
 @media (max-width: 960px) {
+  .madeup { display: block; margin: -8px 0 16px; font-size: 13px; color: var(--mid) }
   .app { grid-template-columns: minmax(0, 1fr) } .rail { position: fixed; z-index: 62; inset: 0 auto 0 0; width: min(300px, 84vw); background: var(--paper); transform: translateX(-102%); visibility: hidden; transition: transform 300ms cubic-bezier(.32, .72, 0, 1), visibility 0s 300ms } .rail.on { transform: none; visibility: visible; transition-delay: 0s } .rail nav a { min-height: 44px }
   .band { padding: 0 16px } .band .menu { display: inline-grid; margin-left: -8px; width: 44px; height: 44px } .band .find { width: 44px; min-height: 44px; padding: 0; justify-content: center; background: none } .band .find span, .band .find kbd, .band .net { display: none } .main { padding: 24px 16px 80px } .wbtn { min-height: 44px }
 }

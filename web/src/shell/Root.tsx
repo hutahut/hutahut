@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect } from 'react'
 import { Outlet, useLocation, useNavigationType } from 'react-router'
+import { partOf } from '../lib/part'
 import { calm } from '../motion/calm'
 import { Toasts } from './Toasts'
 import { Mark } from '../parts/Mark'
@@ -30,8 +31,7 @@ function useScroll() {
   useEffect(() => { history.scrollRestoration = 'manual' }, [])
   useEffect(() => {
     if (hash) {
-      const part = document.getElementById(decodeURIComponent(hash.slice(1)))
-      part?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' })
+      partOf(hash)?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' })
     } else if (how === 'POP') {
       const y = places.get(key)
       if (y !== undefined) return hold(y)
@@ -61,5 +61,8 @@ function useWholeField() {
 export function Root() {
   useScroll()
   useWholeField()
+  /* The paper of the opening belongs to the landing. On any other page it goes at once. */
+  const { pathname } = useLocation()
+  useLayoutEffect(() => { if (pathname !== '/') document.getElementById('first')?.remove() }, [pathname])
   return <><Outlet /><Seek /><WalletList /><Toasts /><div className="door" aria-hidden="true"><div><Mark dark /><i /></div></div></>
 }

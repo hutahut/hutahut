@@ -134,7 +134,6 @@ export async function tell(start: number): Promise<World> {
   w.plan(d(26.8), (at) => w.take('two-lamps', 'moro', at))
   w.plan(d(26), (at) => { w.deposit('two-lamps', U, usdc(150), address('Sponsor three'), at) })
   decide('two-lamps', 'wick', d(25), { kind: 'pay', asset: U, amount: usdc(30), to: address('Payee font licence') }, [['wick', d(24.99)], ['moro', d(24.9)]])
-  w.plan(d(17), (at) => w.finalize('two-lamps', 0, at))
   say('crew:two-lamps', 'moro', d(16.8), 'We both said yes to the font and then nobody ran it for seven days. It has expired. Note to self: anyone can press that button.')
   const fight = say('crew:two-lamps', 'wick', d(3.05), 'I would like to pay 20 USDC for the brush set.')
   decide('two-lamps', 'wick', d(3), { kind: 'pay', asset: U, amount: usdc(20), to: address('Payee brush set') }, [['wick', d(2.99)], ['moro', d(2.8), 'no']], undefined, fight)

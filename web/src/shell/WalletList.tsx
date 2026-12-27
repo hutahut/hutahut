@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Wallet } from '@wallet-standard/base'
 import { CONFIG } from '../config'
@@ -53,19 +53,19 @@ export function WalletList() {
   /* On the document: a click on plain text in the window takes the focus out of it. */
   useEffect(() => {
     if (!open) return
-    const esc = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); leave.current() } }
-    document.addEventListener('keydown', esc, true)
-    return () => document.removeEventListener('keydown', esc, true)
+    const keys = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') { e.stopPropagation(); leave.current() }
+      if (e.key !== 'Tab' || !box.current) return
+      const all = [...box.current.querySelectorAll<HTMLElement>('button:not(:disabled),a[href]')].filter((x) => x.offsetParent && x.tabIndex >= 0), i = all.indexOf(document.activeElement as HTMLElement)
+      if (e.shiftKey && i <= 0) { e.preventDefault(); all.at(-1)?.focus() } else if (!e.shiftKey && (i < 0 || i === all.length - 1)) { e.preventDefault(); all[0]?.focus() }
+    }
+    document.addEventListener('keydown', keys, true)
+    return () => document.removeEventListener('keydown', keys, true)
   }, [open])
   if (!there && !open) return null
 
-  const keys = (e: KeyboardEvent) => {
-    if (e.key !== 'Tab') return
-    const all = [...box.current!.querySelectorAll<HTMLElement>('button:not(:disabled),a[href]')].filter((x) => x.offsetParent && x.tabIndex >= 0), i = all.indexOf(document.activeElement as HTMLElement)
-    if (e.shiftKey && i <= 0) { e.preventDefault(); all.at(-1)?.focus() } else if (!e.shiftKey && i === all.length - 1) { e.preventDefault(); all[0]?.focus() }
-  }
   return createPortal(
-    <div ref={box} className={`wallet${on && open ? ' on' : ''}`} onKeyDown={keys}>
+    <div ref={box} className={`wallet${on && open ? ' on' : ''}`}>
       <div className="veil" onClick={close} />
       <div className="term" role="dialog" aria-modal="true" aria-label={session ? 'Your wallet' : 'Connect a wallet'} style={{ zIndex: 61 }}>
         <header><h2>{session ? 'Your wallet' : 'Connect a wallet'}</h2></header>
@@ -125,7 +125,7 @@ function Account({ session, balance, onLeave }: WalletState & { onLeave: () => v
         <div><dt>Wallet</dt><dd style={{ display: 'flex', gap: 8, alignItems: 'center' }}>{icon && <img src={icon} alt="" width="18" height="18" style={{ borderRadius: 4 }} />}{wallet.name}</dd></div>
         <div><dt>Address</dt><dd>{address}</dd></div>
         <div><dt>Network</dt><dd>{CONFIG.chainName}</dd></div>
-        <div><dt>Balance</dt><dd>{balance.state === 'ready' ? `${amount(String(balance.lamports), 9)} SOL` : balance.state === 'error' ? <span role="alert">– SOL. It could not be read. <button type="button" className="link" onClick={() => void readBalance()}>Try again</button></span> : <span className="dim">Reading</span>}</dd></div>
+        <div><dt>Balance</dt><dd>{balance.state === 'ready' ? `${amount(String(balance.lamports), 9)} SOL` : balance.state === 'error' ? <span role="alert">It could not be read. <button type="button" className="link" onClick={() => void readBalance()}>Try again</button></span> : <span className="dim">Reading</span>}</dd></div>
       </dl>
       <Says mood="yes"><b>You are in, {cut(address)}.</b><div className="btns"><Go to="/app/mine" className="btn small" onClick={onLeave}>My agents</Go><button type="button" className="btn line small" onClick={() => copy(address, 'Address copied')}>Copy address</button><button type="button" className="btn line small" onClick={() => void disconnect()}>Disconnect</button></div></Says>
     </>

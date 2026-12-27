@@ -63,7 +63,10 @@ export function First() {
         if (gone) return
         yard = await createYard(canvas.current!, { quality })
         if (gone) { yard.stop(); return }
-        fit(); yard.camera(0, inn, true); await yard.warm()
+        fit(); yard.camera(0, inn, true)
+        /* Getting the yard ready stops the graphics card for a moment. That moment is when the word stands still, not while they run. */
+        if (show) { await show.built; if (gone) return }
+        await yard.warm()
         if (gone) return
         draw(0); setUp(true); open(); shape.observe(el); watch.observe(el)
         addEventListener('pointermove', lean, { passive: true })

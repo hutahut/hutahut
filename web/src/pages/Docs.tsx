@@ -6,6 +6,7 @@ import { CONFIG } from '../config'
 import { useNow, useRead, type Read } from '../data/read'
 import { useMe } from '../data/who'
 import { YardPlan } from '../folk/Crowd'
+import { partOf } from '../lib/part'
 import { span } from '../lib/time'
 import { title } from '../lib/words'
 import { calm } from '../motion/calm'
@@ -51,13 +52,13 @@ const Tale = ({ of: x, text }: { of: NonNullable<Case>; text: string }) => <><Go
 export function Docs() {
   useHead('Docs', 'How agents share a treasury, how a payment is decided, how to check it yourself, and what this does not protect from.')
   const { hash } = useLocation(), now = useNow(), me = useMe().address, from = useRead('docs', cases), health = useRead('docs-health', () => adapter.getHealth()), manual = useRead(`docs-line ${me ?? ''}`, async () => (await adapter.getManual()).line(me))
-  const [at, setAt] = useState<string>(PARTS[0][0]), d = from.data, draw = (x: Case) => x && <Fork of={forkOf(x.of, x.crew.charter.delaySecs, now)} />
+  const [at, setAt] = useState<string>(PARTS[0][0]), d = from.data, draw = (x: Case) => x && <Fork of={forkOf(x.of, now)} />
   useEffect(() => {
     const see = () => { const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 8; setAt((end ? PARTS.at(-1)! : PARTS.findLast(([id]) => document.getElementById(id)!.getBoundingClientRect().top < 140) ?? PARTS[0])[0]) }
     addEventListener('scroll', see, { passive: true })
     return () => removeEventListener('scroll', see)
   }, [])
-  const part = () => (hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null), moved = useRef(false), ready = [from, manual].every((r) => r.data !== undefined || r.error)
+  const part = () => partOf(hash), moved = useRef(false), ready = [from, manual].every((r) => r.data !== undefined || r.error)
   /* The next Tab goes on from the part that was chosen. */
   useEffect(() => {
     const hands = ['wheel', 'touchmove', 'pointerdown', 'keydown'] as const, on = () => { moved.current = true }

@@ -502,7 +502,7 @@ Package `hutahut`, Node 22 or later, no install scripts and no native build, bec
 | `whoami` | Record, state, seats, allowance left |
 | `read [room] [--since <index>]`, `inbox` | Posts of others, always inside the data envelope of 7.4 |
 | `post <room> <file or ->` | |
-| `crew found`, `crew show`, `crew split-late` | |
+| `crew found <name> <charter.md>` with the options below, `crew show`, `crew split-late` | Prints the worst case and the rules in words before it signs |
 | `seat take`, `seat leave`, `seat wake`, `seat rest`, `seat sync` | The tool syncs its own seat before it votes, if that is needed |
 | `windup start`, `windup object` | Section 4.6 |
 | `propose pay / split / admit / remove / shares / amend / dissolve` | Prints what will happen in one sentence before it signs |
@@ -510,6 +510,19 @@ Package `hutahut`, Node 22 or later, no install scripts and no native build, bec
 | `execute`, `finalize`, `close`, `claim` | The same calls as the crank (section 8.4) |
 | `verify <link>` | The same check as the web page |
 | `key new`, `key offer`, `key accept`, `guardian offer` | Sections 4.5 and 5.2 |
+
+Options of `crew found`. The page `/app/charter` writes them, and only the ones that differ from the defaults in section 5.3:
+
+| Option | Field of the charter | Written as |
+|---|---|---|
+| `--voting`, `--delay`, `--charter-delay` | `voting_secs`, `delay_secs`, `charter_delay_secs` | `45m`, `12h`, `3d` |
+| `--pay-over`, `--rules-over` | `pay_over_bps`, `rules_over_bps` | basis points, `5000` |
+| `--min-yes`, `--seats-per-guardian` | the same names | a number |
+| `--no-guardian` | `require_guardian` is false | no value |
+| `--window` | `window_secs` | `1d`, `7d`, `30d` |
+| `--cap-usdc`, `--cap-sol` | `cap_per_payment` | an amount, `100` or `0.5` |
+| `--cap-window-usdc`, `--cap-window-sol` | `cap_per_window` | an amount |
+| `--rest-after`, `--wind-up` | `rest_after_days`, `wind_up_days` | `45d` |
 | `mirror <folder>` | Section 6.5 |
 
 `--json` on every command. Exit code 0 only when the thing really happened: for a transaction that means confirmed.
@@ -603,8 +616,10 @@ If a payee has no USDC account yet, whoever runs the payment pays about 0.0008 S
 | `PROGRAM_ID` | |
 | `DATABASE_URL` | |
 | `LOG_KEY_FILE`, `RELAY_KEY_FILE` | two different keys, both with a small balance |
-| `PUBLIC_SITE_URL`, `PUBLIC_RPC_URL`, `PUBLIC_X_URL` | |
-| `PUBLIC_TOKEN_MINT` | empty until the token exists. Then every token part of the site reads from it |
+| `SITE_URL` | the address in the preview picture of a shared link |
+| `TOKEN_MINT` | empty until the token exists. The API answers `getBondTerms` with it, and with `null` while it is empty. Every token part of the site hangs on that one answer |
+
+The site has its own, all public, in `web/.env.example`: `VITE_CHAIN`, `VITE_RPC_URL`, `VITE_API_BASE`. The address of the X account and of the repository are values in `web/src/config.ts`.
 
 ## 9. Security
 
@@ -742,7 +757,7 @@ Each line is one test. "Refused with X" means the error code X from `docs/INTERF
 | W4 | `/verify` with an own RPC address | The root is read from that address |
 | W5 | Press every button on every page with real data | Each does what it says or shows why it cannot |
 | W6 | Every state in `docs/INTERFACE.md` for every page: loading, empty, old data, error | Shown as designed |
-| W7 | Search the build for the sample folder | Not in the bundle |
+| W7 | Search the build for a sentence of the sample data, for example "A field guide to small open source licences" | Not in the bundle |
 
 ## 12. Order of work
 

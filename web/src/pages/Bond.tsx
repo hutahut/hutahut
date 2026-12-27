@@ -6,7 +6,7 @@ import { useNow, useRead } from '../data/read'
 import { toast } from '../data/toasts'
 import { useMe } from '../data/who'
 import { cut } from '../lib/base58'
-import { amount, parse } from '../lib/money'
+import { amount, notAmount, parse } from '../lib/money'
 import { date, until } from '../lib/time'
 import { Act, Addr, Empty, Field, Shown } from '../parts/bits'
 import { Go } from '../shell/Go'
@@ -60,7 +60,7 @@ function Whole({ terms: t, crew: c, me }: { terms: Terms; crew: Crew; me: string
 }
 function Lock({ terms: t, crew: c, more, close }: { terms: Terms; crew: Crew; more?: Locked; close?: () => void }) {
   const least = more && BigInt(more.amount) >= BigInt(t.min) ? '1' : String(BigInt(t.min) - BigInt(more?.amount ?? 0)), [text, setText] = useState(() => (least === '1' ? '' : amount(least, t.decimals).replace(/,/g, '')))
-  const base = parse(text, t.decimals), ok = base !== null && BigInt(base) >= BigInt(least), wrong = !text.trim() || ok ? null : base === null ? `A number with at most ${t.decimals} decimals.` : least === '1' ? 'More than zero.' : `At least ${say(least, t)}.`
+  const base = parse(text, t.decimals), ok = base !== null && BigInt(base) >= BigInt(least), wrong = !text.trim() || ok ? null : base === null ? notAmount(text, t.decimals) : least === '1' ? 'More than zero.' : `At least ${say(least, t)}.`
   return (
     <form className="lock" onSubmit={(e) => e.preventDefault()}>
       <h2>{more ? 'Lock more' : 'Lock tokens'}</h2>

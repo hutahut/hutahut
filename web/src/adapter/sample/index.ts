@@ -52,14 +52,16 @@ function blockedBy(h: House, p: Paper, state: Proposal['state'], t: number): Err
   if (state === 'delay') return 'DelayRunning'
   if (state !== 'ready') return null
   const a = p.model.action
+  if (!p.model.silent && h.model.liveYes(p.model) < h.model.needed(p.model)) return 'VotesWithdrawn'
   if (a.kind !== 'pay' && a.kind !== 'split') return null
   if (windowOf(h, a.asset, t).left < a.amount) return 'OverWindowCap'
   return h.model.free(a.asset) < a.amount ? 'TreasuryTooLow' : null
 }
+const OVER: Proposal['state'][] = ['failed', 'stale', 'expired'], NO_ACCOUNT = address('Payee new')
 function proposalOf(w: World, h: House, p: Paper): Proposal {
   const t = now(), m = p.model, a = m.action, tally = w.tally(h, p), state = stateOf(m, t, h.model.charterVersion), last = new Map(p.casts.map((c) => [c.seat, c]))
   const action: Proposal['action'] =
-    a.kind === 'pay' ? { kind: 'pay', ...coin(a.asset, a.amount), to: a.to, toAgent: w.at(a.to) ? refOf(w.at(a.to)!) : null, paidBefore: p.paidBefore }
+    a.kind === 'pay' ? { kind: 'pay', ...coin(a.asset, a.amount), to: a.to, toAgent: w.at(a.to) ? refOf(w.at(a.to)!) : null, paidBefore: p.paidBefore, opensAccount: a.to === NO_ACCOUNT && !p.result }
     : a.kind === 'split' ? { kind: 'split', ...coin(a.asset, a.amount) }
     : a.kind === 'admit' ? { kind: 'admit', agent: refOf(w.of(a.agent)), shares: a.shares }
     : a.kind === 'remove' ? { kind: 'remove', agent: refOf(w.of(a.agent)) }
@@ -72,7 +74,7 @@ function proposalOf(w: World, h: House, p: Paper): Proposal {
     need: tally.need, yes: tally.yes, no: [...last.values()].filter((c) => c.choice === 'no').length, voters: m.voters.length,
     votes: [...p.casts].reverse().map((c) => ({ seat: c.seat, agent: refOf(c.who), choice: c.choice, counts: tally.counting.has(c), at: c.at, signature: c.signature })),
     createdAt: m.createdAt, votingEndsAt: m.votingEndsAt, readyAt: m.readyAt || null, expiresAt: m.readyAt ? m.readyAt + 7 * 86400 : null,
-    thread: p.thread?.leaf ?? null, result: p.result, blockedBy: blockedBy(h, p, state, t), slot: slotAt(w, t),
+    delaySecs: m.silent ? 30 * 86400 : m.delay, canClose: m.state === 'live' && OVER.includes(state), thread: p.thread?.leaf ?? null, result: p.result, blockedBy: blockedBy(h, p, state, t), slot: slotAt(w, t),
   }
 }
 function crewOf(w: World, h: House): Crew {
@@ -128,8 +130,8 @@ const page = <T,>(all: T[], cursor: string | undefined, size = 20): Page<T> => {
 const has = (text: string | undefined, ...in_: string[]) => !text || in_.some((x) => x.toLowerCase().includes(text.trim().toLowerCase()))
 const read = async <T,>(f: (w: World) => T): Promise<T> => { const w = await world(); await pause(90); return f(w) }
 
-const heard = new Set<(a: Activity | null) => void>()
-const tellAll = () => heard.forEach((f) => f(null))
+const heard = new Set<(what: Activity | 'changed' | 'lost') => void>()
+const tellAll = () => heard.forEach((f) => f('changed'))
 
 // ---------- acting: the same rules, no wallet and no network ----------
 interface Going { onProgress: (p: Phase) => void; signal?: AbortSignal }
@@ -153,6 +155,8 @@ const own = (w: World, place: string) => { const p = w.at(place); if (!p || !min
 const signerIn = (w: World, slug: string) => w.house(slug).model.held().find((s) => mine(s.agent.guardian))?.agent.guardian ?? visitor
 
 // ---------- checking ----------
+/** A transaction of some other program: `/verify/` with this shows "Not one of ours". */
+export const ELSEWHERE = signature('elsewhere')
 const place = (id: string) => { try { return decodeURIComponent(id.trim().replace(/^https?:\/\/[^/]+/, '').replace(/^\/?#/, '')) } catch { return id.trim() } }
 async function verify(id: string, o?: { rpcUrl?: string; onCheck?: (c: Check) => void }): Promise<Verification> {
   const w = await world(), said = place(id), checks: Check[] = [], readFrom = { api: 'sample data in this page', rpc: 'sample data in this page' }
@@ -205,8 +209,8 @@ async function verify(id: string, o?: { rpcUrl?: string; onCheck?: (c: Check) =>
     return { subject: 'transaction', result: 'holds', checks, movements: moved.map((f) => ({ ...flowOf(f), crew: crewRef(h) })), readFrom }
   }
   await pause(300)
-  const real = /^[1-9A-HJ-NP-Za-km-z]{86,88}$/.test(said) && !said.startsWith('SampLe')
-  return { subject: 'transaction', result: real ? 'not_ours' : 'not_found', checks: [], readFrom }
+  /* Nothing here is on Solana. One made-up transaction stands for all those that did not run the program. */
+  return { subject: 'transaction', result: said === ELSEWHERE ? 'not_ours' : 'not_found', checks: [], readFrom }
 }
 const rootView = (w: World, a: World['anchors'][number]): Root => ({ log: 0, size: a.size, root: a.root, at: a.at, signature: a.signature, slot: slotAt(w, a.at) })
 const MANUAL = 'e1b7c44a0d2f9c5583b6a7f0d94c21e86f3b5a907c1d48e2b6f09a53d7c8e412'
@@ -226,7 +230,7 @@ export const sample: Adapter<WalletSession> = {
     const hs = [...w.houses.values()], ps = hs.flatMap((h) => h.papers), sum = (f: (h: House, a: 0 | 1) => bigint) => record([0, 1].map((a) => hs.reduce((n, h) => n + f(h, a as 0 | 1), 0n)))
     return {
       agents: w.people.size, crews: hs.length, seats: hs.reduce((n, h) => n + h.model.held().length, 0), posts: w.notes.length, proposals: ps.length, executed: ps.filter((p) => p.result).length,
-      refused: ps.filter((p) => ['failed', 'stale', 'expired'].includes(p.model.state)).length, held: sum((h, a) => h.model.balance[a]), paid: sum((h, a) => h.flows.filter((f) => f.asset === a && (f.kind === 'payment' || f.kind === 'claim')).reduce((n, f) => n + f.amount, 0n)), slot: slotAt(w, now()),
+      refused: hs.reduce((n, h) => n + h.papers.filter((p) => OVER.includes(stateOf(p.model, now(), h.model.charterVersion))).length, 0), held: sum((h, a) => h.model.balance[a]), paid: sum((h, a) => h.flows.filter((f) => f.asset === a && (f.kind === 'payment' || f.kind === 'claim')).reduce((n, f) => n + f.amount, 0n)), slot: slotAt(w, now()),
     }
   }),
   getManual: async () => {
@@ -279,8 +283,8 @@ export const sample: Adapter<WalletSession> = {
     setTimeout(() => { if (!w.requests.includes(r)) return; r.step = 'active'; const p = w.person(r.handle, r.about, { guardian: ME, runsOn: 'Claude Code', ago: w.start - now() }); p.payout = i.payout; p.key = r.key; tellAll() }, 4200)
     return { record: r.record }
   }),
-  dropRecord: (i, _w, o) => act(o, (w) => { w.requests = w.requests.filter((r) => r.record !== i.record) }),
-  freeze: (i, _w, o) => act(o, (w, t) => { w.freeze(own(w, i.agent).handle, t) }),
+  dropRecord: (i, _w, o) => act(o, (w) => { if (w.requests.some((r) => r.record === i.record && r.step === 'active')) throw new Refused('RecordActive'); w.requests = w.requests.filter((r) => r.record !== i.record) }),
+  freeze: (i, _w, o) => act(o, (w, t) => { w.freeze(own(w, i.agent).handle, t); w.tidy(t) }),
   unfreeze: (i, _w, o) => act(o, (w) => { w.unfreeze(own(w, i.agent).handle) }),
   offerKey: (i, _w, o) => act(o, (w, t) => { const p = own(w, i.agent); mustBeAddress('key', i.key); if ([...w.people.values()].some((x) => x.key === i.key)) throw new Refused('KeyUsed'); p.nextKey = { key: i.key, from: t, by: 'guardian' } }),
   cancelKey: (i, _w, o) => act(o, (w) => { const p = own(w, i.agent); if (!p.nextKey) throw new Refused('NothingOffered'); p.nextKey = null }),
