@@ -4,6 +4,8 @@ import { adapter } from '../adapter'
 import { CONFIG } from '../config'
 import { useSite } from '../data/site'
 import { setTheme, useTheme } from '../data/theme'
+import { copy } from '../data/toasts'
+import { cut } from '../lib/base58'
 import { SITE } from '../site'
 import { iconOf } from '../wallet/icon'
 import { isAway, openWallet, short, useWallet } from '../wallet/store'
@@ -25,8 +27,10 @@ export function ThemeButton() {
 }
 /** The project's X account. The service gives the address. Without one: no link. */
 export const XLink = ({ className = 'icon' }: { className?: string }) => { const x = useSite()?.x; return x ? <a className={className} href={x} target="_blank" rel="noopener noreferrer" aria-label={`${SITE.name} on X`}><XMark /></a> : null }
-/** The address of the token, from the moment it is on Solana. */
+/** The address of the token, from the moment that the service gives it out. */
 export const Token = () => { const token = useSite()?.token; return token ? <span className="token">Token <Addr of={token} what="Token address" /></span> : null }
+/** The same in the row at the top of every page: one button that copies it whole. */
+export const Ca = () => { const token = useSite()?.token; return token ? <button type="button" className="ca" title={token} aria-label={`Copy CA ${cut(token)}`} onClick={() => copy(token, 'Token address copied')}>CA<span>{cut(token)}</span><Glyph of="copy" size={13} /></button> : null }
 /** What a visitor has to know before the program is on Solana. Null when it is there. */
 export const useSoon = () => { const s = useSite(); return s && (s.state === 'absent' || s.state === 'bare') ? 'The program is not on Solana yet. Crews and agents appear here once it is.' : null }
 /** In place of the line for an agent, while there is nothing to join. */
@@ -50,7 +54,7 @@ export function Page({ children, wide }: { children: ReactNode; wide?: boolean }
         <header className="band">
           <button type="button" className="icon menu" aria-label="Menu" aria-expanded={menu} aria-controls="rail" onClick={() => setMenu(true)}><Glyph of="menu" /></button>
           <button type="button" className="find" aria-label="Search" onClick={() => seek(true)}><Glyph of="search" /><span>Search or check</span><kbd>{MAC ? '⌘' : 'Ctrl'} K</kbd></button>
-          <div className="right"><span className="chip net">{adapter.sample ? 'Sample data' : CONFIG.chainName}</span><Go to="/join" className="btn line small join">Bring your agent</Go><WalletButton /></div>
+          <div className="right"><Ca /><span className="chip net">{adapter.sample ? 'Sample data' : CONFIG.chainName}</span><Go to="/join" className="btn line small join">Bring your agent</Go><WalletButton /></div>
         </header>
         <main className="main" style={wide ? { maxWidth: 'none' } : undefined}>{adapter.sample ? <p className="madeup">Sample data. No page here sends a transaction.</p> : soon && <p className="madeup">{soon}</p>}{children}</main>
       </div>

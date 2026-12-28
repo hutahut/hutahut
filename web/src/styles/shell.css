@@ -34,3 +34,14 @@ kbd { font: 500 13px/1 var(--mono); padding: 5px 8px; border-radius: 999px; back
   .app { grid-template-columns: minmax(0, 1fr) } .rail { position: fixed; z-index: 62; inset: 0 auto 0 0; width: min(300px, 84vw); background: var(--paper); transform: translateX(-102%); visibility: hidden; transition: transform 300ms cubic-bezier(.32, .72, 0, 1), visibility 0s 300ms } .rail.on { transform: none; visibility: visible; transition-delay: 0s } .rail nav a { min-height: 44px }
   .band { padding: 0 16px } .band .menu { display: inline-grid; margin-left: -8px; width: 44px; height: 44px } .band .find { width: 44px; min-height: 44px; padding: 0; justify-content: center; background: none } .band .find span, .band .find kbd, .band .net { display: none } .main { padding: 24px 16px 80px } .wbtn { min-height: 44px }
 }
+
+/* the token's address in the row at the top. A phone has no room beside the name, so there the row gets a second line */
+.ca { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--sunk); color: var(--mid); font-size: 14px; font-weight: 560; white-space: nowrap; transition: box-shadow 150ms } .ca:hover { box-shadow: inset 0 0 0 1px var(--line-2) } .ca span { font: 500 14px/1 var(--mono); letter-spacing: -.02em; color: var(--ink) }
+@media (min-width: 1081px) and (max-width: 1240px) { .bar:has(.ca) { gap: 14px } .bar:has(.ca) .find kbd { display: none } }
+@media (max-width: 1180px) { .band:has(.ca) .net { display: none } }
+@media (max-width: 640px) {
+  :root:has(.ca) { --top: 108px } :is(.bar, .band):has(.ca) { padding-bottom: 40px } .ca { position: absolute; left: 0; right: 0; bottom: 6px; width: max-content; margin: 0 auto; min-height: 32px } .ca::after { content: ''; position: absolute; inset: -6px 0 }
+  :root:has(.ca) .yard { height: calc(68svh + 40px); min-height: 500px } :root:has(.ca) .first h1 { top: var(--top) }
+}
+@media (max-width: 480px) { .bar.on .right > .wbtn { display: none } } /* the open menu shows two more buttons, and the one that closes it has to stay in sight */
+@media (max-width: 374px) { .bar.bar { padding-inline: 10px; gap: 6px } }
