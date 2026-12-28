@@ -1,0 +1,14 @@
+# What the image does not take (.dockerignore), so an upload stays small.
+/program/
+/test/
+/web/test/
+/web/dist/
+/web/dist-preview/
+/cli/out/
+/.data/
+/promo/
+node_modules/
+.git/
+.env*
+.private/
+*.so

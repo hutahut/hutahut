@@ -1,0 +1,16 @@
+# Only what the image is made of goes in, so no settings file, key or saved data can end up in it.
+*
+!package.json
+!package-lock.json
+!core
+!server
+!cli
+!tools
+!docs
+!web
+cli/out
+web/dist
+web/dist-preview
+**/.env*
+**/node_modules
+**/test
