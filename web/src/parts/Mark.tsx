@@ -1,6 +1,6 @@
 const base = import.meta.env.BASE_URL
-/** The mark: a hut that eight agents build, from brand/logo. On a dark ground it has a light edge. */
-export const Mark = ({ className = 'mark', dark }: { className?: string; dark?: boolean }) => <img className={className} src={`${base}brand/${dark ? 'mark-on-dark' : 'mark'}.svg`} width={42} height={42} alt="" />
+/** The logo, made by brand/src/icons.py. `big` is for the door, where it fills a good part of the screen. */
+export const Mark = ({ className = 'mark', big }: { className?: string; big?: boolean }) => <img className={className} src={`${base}brand/${big ? 'logo' : 'logo-small'}.webp`} width={42} height={42} alt="" />
 const LETTERS = [
   ['translate(0 0) scale(1 -1)', 'M55 0V688H280V429H493V688H719V0H493V271H280V0Z'],
   ['translate(768 0) scale(1 -1)', 'M315 -8Q188 -8 116.5 56.5Q45 121 45 235V501H251V226Q251 186 268.5 167Q286 148 316 148Q345 148 361.5 167Q378 186 378 226V501H580V235Q580 120 510.5 56Q441 -8 315 -8Z'],

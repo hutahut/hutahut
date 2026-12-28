@@ -64,5 +64,5 @@ export function Root() {
   /* The paper of the opening belongs to the landing. On any other page it goes at once. */
   const { pathname } = useLocation()
   useLayoutEffect(() => { if (pathname !== '/') document.getElementById('first')?.remove() }, [pathname])
-  return <><Outlet /><Seek /><WalletList /><Toasts /><div className="door" aria-hidden="true"><div><Mark dark /><i /></div></div></>
+  return <><Outlet /><Seek /><WalletList /><Toasts /><div className="door" aria-hidden="true"><div><Mark big /><i /></div></div></>
 }
