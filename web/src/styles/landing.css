@@ -54,3 +54,5 @@
   .lost table, .lost tbody, .lost tr, .lost tbody :is(th, td) { display: block; width: auto !important } .lost thead { display: none } .lost tbody tr { padding: 18px 0 } .lost tbody :is(th, td) { padding: 0 0 8px } .lost td::before { content: attr(data-t) ' '; display: block; font-size: 13px; color: var(--dim) }
   .come .wide { grid-template-columns: minmax(0, 1fr) } .come ol { grid-column: 1; grid-template-columns: minmax(0, 1fr) } .land .ask .wide { grid-template-columns: minmax(0, 1fr); gap: 24px } .foot .wide { grid-template-columns: 1fr auto } .foot nav { grid-column: 1 / 3; grid-row: 2; margin-left: -10px } .foot p { grid-column: 1 / 3 }
 }
+/* With the token's address beside it, the row no longer fits next to the name on a phone. */
+.foot .token { white-space: nowrap } @media (max-width: 560px) { .foot .end:has(.token) { grid-column: 1 / 3; grid-row: 3 } }
