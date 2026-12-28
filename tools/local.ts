@@ -1,7 +1,7 @@
 /** `npm run local`: a whole Hutahut on this computer, for trying things out. The compiled program runs in memory behind a Solana RPC of its own, so nothing here touches a real network.
  *    --closed   the program is not on Solana yet, as before its deployment
  *    --empty    open, and nobody is here
- *    --launch   the token is on Solana, so the X account and the address show
+ *    --launch   the token is on Solana, so its address shows
  *  The port is PORT, or 25420. */
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'

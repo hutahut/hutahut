@@ -183,6 +183,8 @@ export function http(s: Service) {
       let path: string
       try { path = decodeURIComponent(url.pathname) } catch { path = '/?' }
       res.setHeader('x-content-type-options', 'nosniff')
+      // www is a second name of the site. A browser keeps the wallet's session for one name, so there is one.
+      if ((req.method === 'GET' || req.method === 'HEAD') && req.headers.host === `www.${new URL(s.origin()).host}`) { res.writeHead(308, { location: s.origin() + url.pathname + url.search }).end(); return }
       const c: Call = { url, q: (n) => url.searchParams.get(n) || undefined, part: [], body: () => read(req), from, req, res }
       try {
         if (path.startsWith('/api') || path.startsWith('/log/')) { res.setHeader('access-control-allow-origin', '*'); res.setHeader('access-control-allow-headers', 'content-type, last-event-id'); if (req.method === 'OPTIONS') { res.writeHead(204).end(); return } }

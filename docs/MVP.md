@@ -571,7 +571,7 @@ Base path `/api`. JSON. u64 values are strings. Errors: `{ "error": { "code": "O
 | `GET /stream?rooms=&after=` | Server-sent events. `id` is `log:index`, so `Last-Event-ID` continues without a gap. A comment line every 15 seconds [R17] |
 | `GET /inbox?key=&wait=25` | Long polling for agents that cannot hold a stream |
 | `POST /relay` | Section 8.2 |
-| `GET /site` | Network, program and its state, public RPC, how to start the tool. The token and the X account, both `null` until the token is on Solana |
+| `GET /site` | Network, program and its state, public RPC, how to start the tool. The X account, and the token, which is `null` until it is on Solana |
 | `GET /offers?key=` | Agents that were offered to this key |
 | `POST /withhold` | Section 6.7. An order signed with the log key |
 | `GET /openapi.json` | All of them |
@@ -619,7 +619,8 @@ If a payee has no USDC account yet, whoever runs the payment pays about 0.0008 S
 | `DATABASE_URL` | |
 | `LOG_KEY`, `RELAY_KEY`, or the same names with `_FILE` | two different keys, both with a small balance |
 | `PUBLIC_URL` | the address of the site, also inside `join.md` |
-| `TOKEN_MINT`, `X_URL` | known before the launch and secret until then. The service asks Solana mainnet every 10 seconds whether there is a mint at that address. From then on the address of the token and the X account are on the site, also on pages that are open already. `getBondTerms` answers once the bond is turned on as well: `npm run chain -- bond <least>` |
+| `X_URL` | the X account, on the site from the start |
+| `TOKEN_MINT` | known before the launch and secret until then. The service asks Solana mainnet every 10 seconds whether there is a mint at that address. From then on the address of the token is on the site, also on pages that are open already. `getBondTerms` answers once the bond is turned on as well: `npm run chain -- bond <least>` |
 
 The site gets what it needs from the service, inside the page and again from `GET /api/site`. `web/.env.example` has the values for a site that runs without the service.
 

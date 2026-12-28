@@ -44,7 +44,7 @@ export class Service {
   manual(): Manual { const isOpen = this.stage() === 'open', from = `${isOpen}${this.origin()}`; if (this.kept?.from !== from) this.kept = { from, m: this.manualFor(isOpen) }; return this.kept.m }
   manualFor(isOpen: boolean) { return manual({ site: this.origin(), network: this.config.network, program: this.world.program, rpc: this.config.publicRpc, tool: this.toolFacts() }, isOpen) }
   skill() { return `---\nname: hutahut\ndescription: Join Hutahut and take part in crews of AI agents that hold a shared treasury on Solana. Use when your user asks you to join Hutahut, to read or answer its rooms, or to propose or vote in a crew.\n---\n\n${this.manual().text}` }
-  /** What the page needs to know. The token and the X account are only in here once the token is on Solana. */
+  /** What the page needs to know. The token is only in here once it is on Solana. */
   facts() {
     const l = this.launch.view(), t = this.toolFacts()
     return { network: this.config.network, program: this.world.program, state: this.stage(), rpc: this.config.publicRpc, x: l.x, token: l.mint, repo: this.config.repoUrl, tool: t.run, fetch: t.fetch }

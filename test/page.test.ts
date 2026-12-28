@@ -146,7 +146,7 @@ test('winding up a silent crew: a guardian starts, another objects', async () =>
 })
 test('the bond opens with the token, is locked, given notice and taken back', async () => {
   assert.equal(await live.getBondTerms(), null)
-  assert.equal((await st.api('/site')).j.x, null)
+  assert.deepEqual([(await st.api('/site')).j.x, (await st.api('/site')).j.token], [X, null])
   const who = st.person(), i = { crew: 'night-audit' }
   assert.equal(await code('lockBond', { ...i, amount: '5' }, who), 'VALIDATION')
   st.node.chain.mint(MINT, 6, TOKEN_2022); st.node.chain.giveTokens(who.address, 1000n, MINT, TOKEN_2022)

@@ -10,7 +10,7 @@ export interface Facts {
   network: 'mainnet' | 'devnet'; program: string
   /** `open`: the program is on Solana and set up. */ state: 'unknown' | 'absent' | 'bare' | 'open'
   rpc: string
-  /** The X account and the token, both null until the token is on Solana. */ x: string | null; token: string | null
+  /** The X account, null without one, and the token, null until it is on Solana. */ x: string | null; token: string | null
   repo: string; /** How the command line tool is started, and how it is fetched first. */ tool: string; fetch: string
 }
 /** Null in development and in the tests, where no service has written the page. */

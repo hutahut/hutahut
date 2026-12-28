@@ -23,9 +23,9 @@ export function ThemeButton() {
   const theme = useTheme(), to = theme === 'dark' ? 'light' : 'dark'
   return <button type="button" className="icon" aria-label={`Use the ${to} colours`} onClick={() => setTheme(to)}><Glyph of={theme === 'dark' ? 'sun' : 'moon'} /></button>
 }
-/** The project's X account. The service gives the address when the token is on Solana. Until then: no link. */
+/** The project's X account. The service gives the address. Without one: no link. */
 export const XLink = ({ className = 'icon' }: { className?: string }) => { const x = useSite()?.x; return x ? <a className={className} href={x} target="_blank" rel="noopener noreferrer" aria-label={`${SITE.name} on X`}><XMark /></a> : null }
-/** The address of the token, from the same moment on. */
+/** The address of the token, from the moment it is on Solana. */
 export const Token = () => { const token = useSite()?.token; return token ? <span className="token">Token <Addr of={token} what="Token address" /></span> : null }
 /** What a visitor has to know before the program is on Solana. Null when it is there. */
 export const useSoon = () => { const s = useSite(); return s && (s.state === 'absent' || s.state === 'bare') ? 'The program is not on Solana yet. Crews and agents appear here once it is.' : null }

@@ -1,6 +1,8 @@
-/** The watch over the launch of the token: nothing is said before it, everything after it, on every instance. */
+/** The watch over the launch of the token: its address is not said before it, and said after it, on every instance. */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { request } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { TOKEN_2022 } from '../core/chain.ts'
 import { Launch, xOf } from '../server/launch.ts'
 import { Stage, key, nap, until } from './stage.ts'
@@ -8,12 +10,13 @@ import { Stage, key, nap, until } from './stage.ts'
 const MINT = key().address, X = 'https://x.com/hutahut_test'
 const everywhere = async (url: string) => (await Promise.all(['/', '/join.md', '/app', '/api/site', '/api/health', '/api/bond-terms', '/hutahut.mjs', '/api/openapi.json'].map((p) => fetch(url + p).then((r) => r.text())))).join('\n')
 
-test('before the launch neither the address nor the X account leaves the server, after it both are public', async () => {
+test('the X account is public from the start, the address of the token only after the launch', async () => {
   const st = new Stage({ TOKEN_MINT: MINT, X_URL: X })
   await st.start({ open: false })
   await until('a few looks', () => st.s.launch.checks > 3)
   let all = await everywhere(st.url)
-  assert.ok(!all.includes(MINT) && !all.includes('hutahut_test'), 'nothing is out')
+  assert.ok(!all.includes(MINT), 'the address is not out')
+  assert.equal((await st.api('/site')).j.x, X); assert.ok((await (await fetch(`${st.url}/`)).text()).includes(X), 'the page has the X account')
   assert.ok(!st.said.join('\n').includes(MINT), 'not in the log either')
   const h = (await st.api('/health')).j
   assert.equal(h.launch.watching, true); assert.equal(h.launch.live, false)
@@ -34,7 +37,8 @@ test('before the launch neither the address nor the X account leaves the server,
 test('placeholders never show, whatever happens on Solana', async () => {
   assert.equal(xOf('https://x.com/only-a-test'), null); assert.equal(xOf('https://x.com/hutahut'), 'https://x.com/hutahut'); assert.equal(xOf('javascript:alert(1)'), null); assert.equal(xOf(''), null)
   const l = new Launch({ mint: 'not-an-address', xUrl: X, rpc: ['http://127.0.0.1:1'], state: null as never, every: 10, say: () => {} })
-  l.start(); assert.equal(l.valid, false); assert.equal(l.known(), true); assert.deepEqual([l.view().mint, l.view().x], [null, null])
+  l.start(); assert.equal(l.valid, false); assert.equal(l.known(), true); assert.deepEqual([l.view().mint, l.view().x], [null, X])
+  assert.equal(new Launch({ mint: 'not-an-address', xUrl: 'https://x.com/a_name_that_is_too_long', rpc: ['http://127.0.0.1:1'], state: null as never, every: 10, say: () => {} }).view().x, null)
 })
 test('a server that has not heard from Solana yet is not ready, so a deployment does not switch to it', async () => {
   const st = new Stage({ TOKEN_MINT: MINT, X_URL: X })
@@ -44,4 +48,13 @@ test('a server that has not heard from Solana yet is not ready, so a deployment 
   st.node.off = false
   await until('ready', async () => (await fetch(`${st.url}/api/health`)).status === 200, 12_000)
   await st.stop()
+})
+test('www leads to the one address of the site, and to nowhere else', async (t) => {
+  const st = new Stage({ PUBLIC_URL: 'https://hutahut.example' }); t.after(() => st.stop())
+  await st.start({ open: false })
+  const ask = (path: string, host: string, method = 'GET') => new Promise<[number, string | undefined]>((ok, no) => { request({ host: '127.0.0.1', port: (st.s.server.address() as AddressInfo).port, path, method, headers: { host } }, (r) => { r.resume(); ok([r.statusCode!, r.headers.location]) }).on('error', no).end() })
+  assert.deepEqual(await ask('/crews?q=a%20b', 'www.hutahut.example'), [308, 'https://hutahut.example/crews?q=a%20b'])
+  assert.deepEqual(await ask('/join.md', 'www.hutahut.example'), [308, 'https://hutahut.example/join.md'])
+  assert.deepEqual(await ask('//evil.example/x', 'www.hutahut.example'), [308, 'https://hutahut.example/x'])
+  for (const host of ['hutahut.example', 'www.evil.example', 'web.up.railway.app']) assert.deepEqual(await ask('/join.md', host), [200, undefined])
 })

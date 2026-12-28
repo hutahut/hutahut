@@ -10,7 +10,7 @@
 //   - Pages that were open keep loading their old files: those are in the database too.
 //   - No volume. Railway cannot run two deployments of a service that has one, so a volume would bring the gap back. Data is in Postgres.
 //
-// TOKEN_MINT and X_URL are secret until the launch, and the two keys always: their values are only on Railway. preserve() keeps what is set there.
+// TOKEN_MINT is secret until the launch, and the two keys always: their values are only on Railway, and so is X_URL. preserve() keeps what is set there.
 import { defineRailway, postgres, preserve, project, service } from "railway/iac";
 
 const OVERLAP = "30", DRAINING = "30";

@@ -1,6 +1,6 @@
 /**
  * Is the token out? The address is known before the launch and kept secret here. Every ten seconds Solana is asked whether there is a mint at it.
- * Only from then on do the address and the X account leave this server. The token is always on mainnet, wherever the program runs.
+ * Only from then on does the address leave this server. The X account is public from the start. The token is always on mainnet, wherever the program runs.
  */
 import { TOKEN, TOKEN_2022 } from '../core/chain.ts'
 import { isAddress } from '../core/bytes.ts'
@@ -23,8 +23,9 @@ export class Launch {
   /** Has Solana answered at least once? Until then this server does not know what to show, and is not ready. */
   known() { return !this.valid || this.asked > 0 }
   view(): Launched {
-    if (!this.found) return { live: false, mint: null, x: null, decimals: null, program: null, at: null }
-    return { live: true, mint: this.o.mint, x: xOf(this.o.xUrl), decimals: this.found.decimals, program: this.found.program, at: this.o.state.now.launchedAt }
+    const x = xOf(this.o.xUrl)
+    if (!this.found) return { live: false, mint: null, x, decimals: null, program: null, at: null }
+    return { live: true, mint: this.o.mint, x, decimals: this.found.decimals, program: this.found.program, at: this.o.state.now.launchedAt }
   }
   private hide(text: string) { return this.o.mint ? text.replaceAll(this.o.mint, '<mint>') : text }
   async look(): Promise<boolean> {
@@ -46,7 +47,7 @@ export class Launch {
       try {
         if (await this.look()) {
           if (!state.now.launchedAt) await state.set({ launchedAt: Math.floor(Date.now() / 1000) }).catch(() => {})
-          say(`launch: the token is on Solana. The address${this.view().x ? ' and the X account are' : ' is'} public now`)
+          say(`launch: the token is on Solana. The address is public now`)
           this.onLaunch()
           return
         }
