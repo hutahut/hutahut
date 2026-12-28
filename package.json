@@ -1,0 +1,32 @@
+{
+  "name": "hutahut",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "program": "sh program/build.sh",
+    "pack": "node tools/pack.ts",
+    "pretest": "npm run pack",
+    "test": "node --test --test-reporter=spec test/*.test.ts",
+    "test:validator": "npm run pack && node test/validator.ts",
+    "test:devnet": "npm run pack && node --env-file-if-exists=.env.local test/devnet.ts",
+    "typecheck": "tsc -p core && tsc -p tsconfig.json && npm run typecheck --prefix web",
+    "start": "node --env-file-if-exists=.env.local server/index.ts",
+    "local": "node tools/local.ts",
+    "withhold": "node --env-file-if-exists=.env.local tools/withhold.ts",
+    "chain": "node --env-file-if-exists=.env.local tools/chain.ts"
+  },
+  "dependencies": {
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "esbuild": "0.28.2",
+    "litesvm": "1.6.5",
+    "railway": "3.26.0",
+    "typescript": "7.1.2"
+  }
+}
