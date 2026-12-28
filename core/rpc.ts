@@ -31,19 +31,20 @@ export class Rpc {
 
   /** When each address may be asked again. A public server says for how long it wants to be left alone. */
   private rests: number[] = []
-  private async turn() {
-    const now = Date.now(), until = (i: number) => this.rests[i] ?? 0
-    if (until(this.from) <= now) return
-    const best = this.urls.reduce((a, _, i) => (until(i) < until(a) ? i : a), this.from)
-    this.from = best
-    if (until(best) > now) await wait(until(best) - now)
+  /** Which ones failed, how often in a row, and until when another one goes first. The first address is the one that is meant to be used, so it gets its turn again. */
+  private downs: { n: number; until: number }[] = []
+  /** The first one in the order they were given that is neither resting nor down. If there is none, one that is only down, and then the one whose rest is over first. */
+  private async turn(patient: boolean, not: Set<number>) {
+    const now = Date.now(), rest = (i: number) => this.rests[i] ?? 0, down = (i: number) => this.downs[i]?.until ?? 0, all = this.urls.map((_, i) => i).filter((i) => !not.has(i)), free = all.filter((i) => rest(i) <= now)
+    this.from = free.find((i) => down(i) <= now) ?? (free.length ? free.reduce((a, i) => (down(i) < down(a) ? i : a)) : all.reduce((a, i) => (rest(i) < rest(a) ? i : a)))
+    if (patient && rest(this.from) > now) await wait(rest(this.from) - now)
+    return this.from
   }
   async call<T>(method: string, params: unknown[] = [], tries = this.tries): Promise<T> {
     let last: unknown
-    const patience = Date.now() + this.patience
+    const patience = Date.now() + this.patience, not = new Set<number>()
     for (let i = 0; i < Math.max(tries, this.urls.length);) {
-      if (tries > 1) await this.turn()
-      const at = this.from
+      const at = await this.turn(tries > 1, not)
       let busy = false
       try {
         const r = await fetch(this.urls[at], { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(this.timeout) })
@@ -52,19 +53,23 @@ export class Rpc {
         if (busy) this.rests[at] = Date.now() + Math.min(15, Math.max(1, Number(r.headers.get('retry-after')) || 1)) * 1000
         // 403: this server does not take the method, or not from here. Another one may.
         if (typeof said?.error?.code === 'number' && r.status !== 429 && r.status !== 403 && ![-32005, -32429, 429, 403, -32004, -32014, -32016].includes(said.error.code)) throw new RpcError(said.error.code, said.error.message, said.error.data)
-        if (r.ok && said && 'result' in said) return said.result as T
+        if (r.ok && said && 'result' in said) { delete this.downs[at]; return said.result as T }
         throw new Unreachable(said?.error ? said.error.message : `HTTP ${r.status}`)
       } catch (e) {
-        if (e instanceof RpcError) throw e
+        if (e instanceof RpcError) {
+          // No such method, not with these parameters, or something inside: many servers leave a method out and say it like this. The others are asked, and nothing else changes.
+          if (![-32601, -32602, -32603].includes(e.code) || not.size + 1 >= this.urls.length) throw e
+          last = e; not.add(at); continue
+        }
         last = e
-        if (this.from === at) this.from = (at + 1) % this.urls.length
+        if (!busy && this.urls.length > 1) { const n = (this.downs[at]?.n ?? 0) + 1; this.downs[at] = { n, until: Date.now() + Math.min(300_000, 5_000 * 2 ** (n - 1)) } }
         // Being asked to wait is no failure: it does not use up a try as long as there is time.
         if (busy && tries > 1 && Date.now() < patience) continue
         await wait(250 * 2 ** Math.min(i, 4)); i++
       }
     }
     // An address can hold a key, so it is never part of the message.
-    throw new Unreachable(`The Solana RPC did not answer (${last instanceof Unreachable ? last.message : (last as Error)?.name ?? 'no answer'})`)
+    throw new Unreachable(`The Solana RPC did not answer (${last instanceof Unreachable || last instanceof RpcError ? last.message : (last as Error)?.name ?? 'no answer'})`)
   }
 
   slot(commitment: Commitment = 'finalized') { return this.call<number>('getSlot', [{ commitment }]) }
