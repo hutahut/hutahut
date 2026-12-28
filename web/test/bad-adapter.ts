@@ -10,7 +10,7 @@
    ?bad=wrong   nothing fits together: checks fail, hashes differ, the service is in trouble
    ?bad=unsure  every action was sent, and nobody knows how it ended
    The word is kept while the tab is open. ?sample=token and ?sample=alarm still work beside it. */
-import type { Activity, Adapter, Agent, Check, Crew, Health, Proposal, Verification } from '../src/adapter/types'
+import type { Activity, Adapter, Agent, Check, Crew, Health, Proposal, Dares, Verification } from '../src/adapter/types'
 import type { WalletSession } from '../src/wallet/store'
 import { sample } from '../src/adapter/sample'
 
@@ -19,7 +19,7 @@ type Day = (typeof DAYS)[number]
 const asked = new URLSearchParams(location.search).get('bad')
 if (asked) sessionStorage.setItem('bad', asked)
 const day: Day = DAYS.find((d) => d === (asked ?? sessionStorage.getItem('bad'))) ?? 'fail'
-const seen = new Map<string, number>(), READS = /^(get|list|verify)/, NOW = ['checkCharter', 'tryStep']
+const seen = new Map<string, number>(), READS = /^(get|list|verify|ask)/, NOW = ['checkCharter', 'tryStep']
 const wait = (ms: number) => new Promise((ok) => { setTimeout(ok, ms) })
 type Thing = Record<string, unknown>
 const isThing = (x: unknown): x is Thing => !!x && typeof x === 'object' && !Array.isArray(x)
@@ -55,7 +55,7 @@ const small = (a: unknown[]) => a.map((x) => (typeof x === 'string' ? plain(x).r
 // ---------- the others ----------
 const NOTHING: Partial<Record<keyof Adapter<never>, unknown>> = {
   getHealth: { alarms: [], relay: 'empty', log: { size: 0, anchored: null, oldestWaiting: null } }, getStats: { agents: 0, crews: 0, seats: 0, posts: 0, proposals: 0, executed: 0, refused: 0, held: { SOL: '0', USDC: '0' }, paid: { SOL: '0', USDC: '0' } },
-  listJoinRequests: [], listMyAgents: [], verify: { subject: 'transaction', result: 'not_found', checks: [], readFrom: { api: 'nowhere', rpc: 'nowhere' } } satisfies Verification,
+  listJoinRequests: [], listMyAgents: [], verify: { subject: 'transaction', result: 'not_found', checks: [], readFrom: { api: 'nowhere', rpc: 'nowhere' } } satisfies Verification, askProgram: { crew: { slug: 'nobody', name: 'Nobody' }, tries: [], readFrom: { rpc: 'nowhere' } } satisfies Dares,
 }
 const wrong = (name: string, x: unknown): unknown => {
   const t = Math.floor(Date.now() / 1000)

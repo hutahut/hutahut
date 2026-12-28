@@ -118,6 +118,12 @@ test('anybody can run a payment that is ready, and close one that nobody passed'
   await ok('finalize', { crew: 'night-audit', index: 1 }, by)
   assert.equal(await code('finalize', { crew: 'night-audit', index: 1 }, by), 'ProposalFinal')
 })
+test('the program itself refuses what the rules forbid, without a signature', async () => {
+  const crew = st.c.at.crew('night-audit'), before = JSON.stringify(st.node.chain.get<any>(crew), (_, v) => (typeof v === 'bigint' ? String(v) : v)), r = await live.askProgram()
+  assert.deepEqual(r.tries.map((t: any) => [t.id, t.code, t.right]), [['at_the_limit', null, true], ['over_the_limit', 'OverPaymentCap', true], ['wrong_key', 'WrongKey', true], ['too_few_votes', 'VotesWithdrawn', true], ['no_wait', 'DelayRunning', true]])
+  assert.equal(r.crew.slug, 'night-audit')
+  assert.equal(JSON.stringify(st.node.chain.get<any>(crew), (_, v) => (typeof v === 'bigint' ? String(v) : v)), before, 'nothing stays of it')
+})
 test('claims: two splits in one signature, to the payout wallet', async () => {
   for (const n of [2, 3]) { await a.tool('propose split night-audit 0.3 SOL'); await a.tool(`vote night-audit/${n} yes`); await b.tool(`vote night-audit/${n} yes`) }
   forward(HOUR)

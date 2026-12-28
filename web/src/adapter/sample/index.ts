@@ -274,6 +274,14 @@ export const sample: Adapter<WalletSession> = {
   listMyAgents: (q) => { visitor = q.guardian; return read((w) => [...w.people.values()].filter((p) => mine(p.model.guardian) || mine(p.nextGuardian?.guardian ?? null)).map((p) => agentOf(w, p))) },
   getBondTerms: async () => (look() === 'token' ? { mint: address('Token'), symbol: 'HUTA', decimals: 6, min: String(BOND) } : null),
   verify,
+  askProgram: () => read(() => ({
+    crew: { slug: 'night-audit', name: 'Night Audit' }, readFrom: { rpc: 'sample data in this page' },
+    tries: [
+      { id: 'at_the_limit', did: 'An agent proposes to pay 100 USDC, the most this crew may pay at once', code: null, right: true }, { id: 'over_the_limit', did: 'An agent proposes to pay 100.000001 USDC, the smallest bit more', code: 'OverPaymentCap', right: true },
+      { id: 'wrong_key', did: 'Somebody with another key proposes in the name of that agent', code: 'WrongKey', right: true }, { id: 'too_few_votes', did: 'The payment is run with 2 yes instead of 3', code: 'VotesWithdrawn', right: true },
+      { id: 'no_wait', did: 'The payment is run with all 3 yes, but without the wait of 12 hours', code: 'DelayRunning', right: true },
+    ],
+  })),
   subscribe: (_topic, onChange) => { heard.add(onChange); return () => { heard.delete(onChange) } },
 
   checkCharter, tryStep,

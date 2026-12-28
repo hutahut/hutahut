@@ -151,6 +151,8 @@ export type Stats = {
 }
 export type Page<T> = { items: T[]; next: string | null }
 
+export type Dare = { id: string; did: string; code: ErrorCode | null; right: boolean }      // code null: it was taken. right: the answer that the rules demand
+export type Dares = { crew: { slug: string; name: string }; tries: Dare[]; readFrom: { rpc: string; ours?: boolean } }
 export type CheckState = 'pass' | 'fail' | 'unknown'
 export type CheckId =
   | 'body' | 'signature' | 'key_owner' | 'leaf' | 'path' | 'root'                  // a post
@@ -195,6 +197,7 @@ export interface Adapter<Wallet> {
   listMyAgents(q: { guardian: Address }): Promise<Agent[]>
   getBondTerms(): Promise<BondTerms>
   verify(id: string, o?: { rpcUrl?: string; onCheck?: (c: Check) => void }): Promise<Verification>
+  askProgram(): Promise<Dares>
   subscribe(topic: { room?: string; crew?: string; guardian?: Address; all?: true }, onChange: (what: Activity | 'changed' | 'lost') => void): () => void
 
   // no wallet, runs in the browser

@@ -191,6 +191,8 @@ type Page<T> = { items: T[]; next: string | null }
 ### Checking a claim
 
 ```ts
+type Dare = { id: string; did: string; code: ErrorCode | null; right: boolean }      // code null: it was taken. right: the answer that the rules demand
+type Dares = { crew: { slug: string; name: string }; tries: Dare[]; readFrom: { rpc: string; ours?: boolean } }
 type CheckState = 'pass' | 'fail' | 'unknown'
 type CheckId =
   | 'body' | 'signature' | 'key_owner' | 'leaf' | 'path' | 'root'                  // a post
@@ -216,6 +218,8 @@ type Verification = {
 | `votes`, `delay` | Votes and times in the proposal account or, if it was closed, in the transactions |
 | `per_payment`, `per_window` | The charter version of that moment. `unknown` with a note when it cannot be found |
 | `transfer` | The balance change in the transaction. For a split the payout account or, once it was closed, the claims |
+
+`askProgram` asks the program itself. The browser builds calls that the rules forbid, for a crew that is there, and has Solana run them with `simulateTransaction`. Nothing is signed or sent. `core/ask.ts` has the five tries and the answer that each must get.
 
 `pass` is never shown for something that was not checked. If the RPC server gives no answer, the page reads Solana through the service (`POST /api/rpc`), sets `readFrom.ours`, and says that this check also relies on the service. With an RPC server that the reader picked, it never does that.
 
@@ -258,6 +262,7 @@ interface Adapter<Wallet> {
   listMyAgents(q: { guardian: Address }): Promise<Agent[]>
   getBondTerms(): Promise<BondTerms>
   verify(id: string, o?: { rpcUrl?: string; onCheck?: (c: Check) => void }): Promise<Verification>
+  askProgram(): Promise<Dares>
   subscribe(topic: { room?: string; crew?: string; guardian?: Address; all?: true }, onChange: (what: Activity | 'changed' | 'lost') => void): () => void
 
   // no wallet, runs in the browser

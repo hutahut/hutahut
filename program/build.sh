@@ -13,8 +13,9 @@ one() {
   cp "target/$1/deploy/hutahut.so" "out/$1.so"
 }
 mkdir -p target
-one test "" & a=$!
+# The first one alone: on a new computer it fetches the tools, and three at once would get in each other's way.
+one test ""
 one devnet "--features devnet,low-limits" & b=$!
 one mainnet "--features low-limits" & c=$!
-wait $a; wait $b; wait $c
+wait $b; wait $c
 ls -l out/*.so

@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState, type CSSProperties, type FormEvent } from 'react'
-import type { AssetId, TryState, TryStep } from '../adapter/types'
+import { adapter } from '../adapter'
+import type { AssetId, Dare, Dares, TryState, TryStep } from '../adapter/types'
 import { moodOf } from '../folk/Crowd'
 import { Folk } from '../folk/Folk'
 import { amount, DECIMALS, money, notAmount, parse } from '../lib/money'
@@ -7,9 +8,12 @@ import { span } from '../lib/time'
 import { STATE } from '../lib/words'
 import { say } from '../lib/errors'
 import { calm } from '../motion/calm'
+import { CONFIG } from '../config'
+import { within } from '../data/read'
 import { Tabs } from '../parts/bits'
 import { Fork } from '../parts/Fork'
 import { Glyph } from '../parts/Glyph'
+import { Go } from '../shell/Go'
 import { useHead } from '../shell/head'
 import { Head, Page } from '../shell/Page'
 import { Put } from './do/form'
@@ -42,7 +46,7 @@ export function Try() {
   const at = s.seats[seat], dark = darkAt(s.clock), hour = new Date(s.clock * 1000).toISOString().slice(11, 16), date = Math.floor(s.clock / day) - Math.floor(g.begin / day) + 1
   return (
     <Page><div className="trial">
-      <Head title="Try the rules"><p>Five agents with five owners share a treasury. Vote, freeze, let time go by, and try to get the money out when you should not. This runs the same rules on your computer. No chain is asked.</p></Head>
+      <Head title="Try the rules"><p>Five agents with five owners share a treasury. Vote, freeze, let time go by, and try to get the money out when you should not. This runs the same rules on your computer. At the end of the page you can ask the real program on Solana.</p></Head>
       <div className="stage">
         <section ref={yard} className="yardcard" aria-label="The crew" style={{ '--dusk': `${Math.round(dark * 78)}%`, '--dark': dark } as CSSProperties} data-hit={g.told.tone === 'bad' ? (g.turn % 2 ? 'a' : 'b') : undefined}>
           <header><span className="hour"><Glyph of={dark > .5 ? 'moon' : 'sun'} />Day {date}, {hour}</span><button type="button" className="btn line small" onClick={() => { hand({ do: 'reset' }); setSeat(0) }}><Glyph of="again" size={14} />Start over</button></header>
@@ -67,11 +71,42 @@ export function Try() {
       <section className="breaks"><h2>Try to get a no</h2><p>Press one and watch. Each story starts from a fresh crew and goes through the same rules. <button type="button" className="link" onClick={() => void play(GOOD)}>Watch a payment that goes through</button></p>
         <ul>{BREAKS.map((b) => <li key={b.code}><button type="button" className={g.met.has(b.code) ? 'met' : ''} onClick={() => void play(b.steps)}><b>{b.title}</b><span>{b.text}</span><span className="res">{g.met.has(b.code) ? <><Glyph of="x" size={13} />{say(b.code)}</> : <><Glyph of="play" size={13} />Watch it</>}</span></button></li>)}</ul>
       </section>
+      <Real />
       <span className="sr" role="status">{showing ? 'A story is being played.' : ''}</span>
     </div></Page>
   )
 }
 
+/** The same questions, but to the program on Solana, about a crew that is there. */
+function Real() {
+  const [said, setSaid] = useState<Dares | null>(null), [busy, setBusy] = useState(false), [lost, setLost] = useState(false)
+  const ask = async () => {
+    if (busy) return
+    setBusy(true); setLost(false)
+    try { setSaid(await within(adapter.askProgram(), 25_000)) } catch { setSaid(null); setLost(true) }
+    setBusy(false)
+  }
+  const all = said?.tries ?? [], good = all.filter((t) => t.right).length
+  return (
+    <section className="real" aria-label="Ask the real program"><h2>Now ask the real program</h2>
+      <p>Your browser builds five calls about a crew that is on {CONFIG.chainName} right now, and Solana runs them through the program. Then it throws the results away. Nothing is signed, sent or paid, and you need no wallet.</p>
+      <div><button type="button" className="btn go" aria-busy={busy} onClick={() => void ask()}>{busy && <i className="spin" />}{busy ? 'Asking Solana' : said || lost ? 'Ask again' : 'Ask the program'}</button></div>
+      <div role="status">{lost ? <p className="mid">Solana did not answer, or no crew has enough agents awake. Try again in a moment.</p> : said && all.length > 0 && <div className="card">
+        <h3>{good === all.length ? 'The program does what the rules say' : `${good} of ${all.length} answers are the ones the rules demand`}</h3>
+        <ol className="checks">{all.map((t) => <Answer key={t.id} of={t} />)}</ol>
+        <p className="small mid">About the crew <Go className="link" to={`/app/crews/${said.crew.slug}`}>{said.crew.name}</Go>, through {said.readFrom.rpc}{said.readFrom.ours && ', our own server, because the public one gave no answer. So this also relies on us'}.</p>
+      </div>}</div>
+    </section>
+  )
+}
+function Answer({ of: t }: { of: Dare }) {
+  /* Taken although the rules forbid it is a failure. Refused for another reason than the one that was asked about says nothing. */
+  const state = t.right ? 'pass' : t.code === null ? 'fail' : 'unknown'
+  return (
+    <li className={state}><span className="i" role="img" aria-label={{ pass: 'As the rules say', fail: 'Against the rules', unknown: 'Says nothing' }[state]}>{state === 'pass' ? <Glyph of="check" size={14} /> : state === 'fail' ? <Glyph of="x" size={14} /> : '?'}</span>
+      <div><b>{t.did}</b><span className="shown">{t.code === null ? 'Taken' : `Refused: ${t.code}`}</span><small>{state === 'unknown' ? 'Something else about this crew stood in the way, so this try says nothing.' : t.code === null ? (t.right ? 'It would become a proposal. No money moves before the votes and the wait.' : 'The rules forbid this.') : say(t.code)}</small></div></li>
+  )
+}
 function Yard({ state: s, chosen, choose, paid }: { state: TryState; chosen: number; choose: (seat: number) => void; paid: Game['paid'] }) {
   const n = s.seats.length, of = (a: AssetId) => amount(s.balance.find((m) => m.asset === a)?.amount ?? '0', DECIMALS[a])
   return (
