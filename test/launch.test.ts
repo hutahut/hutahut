@@ -56,7 +56,8 @@ test('www and the old address lead to the one address of the site, and to nowher
   assert.deepEqual(await ask('/crews?q=a%20b', 'www.hutahut.example'), [308, 'https://hutahut.example/crews?q=a%20b'])
   assert.deepEqual(await ask('/join.md', 'www.hutahut.example'), [308, 'https://hutahut.example/join.md'])
   assert.deepEqual(await ask('//evil.example/x', 'www.hutahut.example'), [308, 'https://hutahut.example/x'])
-  // The old address: pages move on, and what agents ask for stays.
+  // The old address: pages move on once the new one leads here, and what agents ask for stays.
+  assert.deepEqual(await ask('/crews?q=a', 'web.up.railway.app'), [200, undefined]); st.s.reached = true
   assert.deepEqual(await ask('/crews?q=a', 'web.up.railway.app'), [302, 'https://hutahut.example/crews?q=a'])
   for (const path of ['/api/site', '/api/health', '/robots.txt']) assert.deepEqual(await ask(path, 'web.up.railway.app'), [200, undefined])
   assert.deepEqual(await ask('/crews', 'hutahut.example'), [200, undefined])

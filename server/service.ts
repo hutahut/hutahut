@@ -79,6 +79,7 @@ export class Service {
     this.port = (this.server.address() as { port: number }).port
     this.up = true
     this.say(`up on port ${this.port}: ${config.network}, program ${state.now.program}, ${this.site.there ? 'site' : 'no site'}, ${this.packed ? 'tool' : 'no tool'}, log key ${config.logKey ? 'yes' : 'no'}, relay key ${config.relayKey ? 'yes' : 'no'}, ${config.database ? 'postgres' : 'own database'}`)
+    void this.reach()
     void this.site.share().catch((e) => this.say(`files: ${(e as Error).message}`))
     this.every(config.every.index, 'index', async () => { await this.lead(); if (this.leading) { await this.log.follow(); await this.indexer.round(); if (this.config.relayKey && this.state.now.relayLamports === null) await this.crank.purses() } }, 'INDEXER_BEHIND')
     this.every(config.every.crank, 'crank', async () => { if (this.leading) await this.crank.round() })
@@ -146,6 +147,14 @@ export class Service {
     if (channel === 'facts') this.state.pull().then(() => this.stream.changed({ crews: [], agents: [] })).catch(fail)
     if (channel === 'joins') this.stream.changed({ crews: [], agents: [text] })
     if (channel === 'again') { this.pull().catch(fail); this.fresh().catch(fail); this.state.pull().catch(fail) }
+  }
+  /** Does the site's own address lead here yet? A new domain takes hours to arrive, and until then the old address has to show the pages. */
+  reached = false
+  private async reach() {
+    if (this.stopping || !this.config.siteUrl.startsWith('https:')) return
+    const site = await fetch(`${this.origin()}/api/site`, { redirect: 'manual', signal: AbortSignal.timeout(8_000) }).then((r) => r.json()).catch(() => null) as { program?: string; fetch?: string } | null
+    if (site?.program === this.world.program && site.fetch === this.toolFacts().fetch) { this.reached = true; this.say(`${this.origin()} leads here`); return }
+    const t = setTimeout(() => { this.timers.delete(t); void this.reach() }, 20_000); this.timers.add(t)
   }
   /** Answers for a few seconds more after the order to stop, so that nobody is cut off while the next instance takes over. */
   async stop(seconds = this.config.drainSeconds) {
