@@ -621,6 +621,7 @@ If a payee has no USDC account yet, whoever runs the payment pays about 0.0008 S
 | `PUBLIC_URL` | the address of the site, also inside `join.md` |
 | `X_URL` | the X account, on the site from the start |
 | `TOKEN_MINT` | known before the launch and secret until then. The service asks Solana mainnet every 10 seconds whether there is a mint at that address. From then on the address of the token is on the site, also on pages that are open already. `getBondTerms` answers once the bond is turned on as well: `npm run chain -- bond <least>` |
+| `TOKEN_SHOWN` | `1` shows the address of the token at once, without waiting for the launch. The service still watches for it |
 
 The site gets what it needs from the service, inside the page and again from `GET /api/site`. `web/.env.example` has the values for a site that runs without the service.
 

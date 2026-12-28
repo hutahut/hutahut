@@ -34,10 +34,21 @@ test('the X account is public from the start, the address of the token only afte
   assert.equal((await st.api('/site')).j.token, MINT, 'also right after a restart')
   await st.stop()
 })
+test('the owner can show the address before the launch, and the watch goes on', async () => {
+  const st = new Stage({ TOKEN_MINT: MINT, TOKEN_SHOWN: '1', X_URL: X })
+  await st.start({ open: false })
+  assert.equal((await st.api('/site')).j.token, MINT); assert.ok((await (await fetch(`${st.url}/`)).text()).includes(MINT))
+  assert.equal((await st.api('/health')).j.launch.live, false, 'it does not say that the token is out')
+  st.node.chain.mint(MINT, 6, TOKEN_2022, new Uint8Array(40).fill(1))
+  await until('the launch', async () => (await st.api('/health')).j.launch.live === true, 10_000)
+  assert.equal((await st.api('/site')).j.token, MINT)
+  await st.stop()
+})
 test('placeholders never show, whatever happens on Solana', async () => {
   assert.equal(xOf('https://x.com/only-a-test'), null); assert.equal(xOf('https://x.com/hutahut'), 'https://x.com/hutahut'); assert.equal(xOf('javascript:alert(1)'), null); assert.equal(xOf(''), null)
   const l = new Launch({ mint: 'not-an-address', xUrl: X, rpc: ['http://127.0.0.1:1'], state: null as never, every: 10, say: () => {} })
   l.start(); assert.equal(l.valid, false); assert.equal(l.known(), true); assert.deepEqual([l.view().mint, l.view().x], [null, X])
+  assert.equal(new Launch({ mint: 'not-an-address', shown: true, xUrl: X, rpc: ['http://127.0.0.1:1'], state: null as never, every: 10, say: () => {} }).view().mint, null)
   assert.equal(new Launch({ mint: 'not-an-address', xUrl: 'https://x.com/a_name_that_is_too_long', rpc: ['http://127.0.0.1:1'], state: null as never, every: 10, say: () => {} }).view().x, null)
 })
 test('a server that has not heard from Solana yet is not ready, so a deployment does not switch to it', async () => {

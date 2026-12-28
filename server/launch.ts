@@ -1,6 +1,6 @@
 /**
  * Is the token out? The address is known before the launch and kept secret here. Every ten seconds Solana is asked whether there is a mint at it.
- * Only from then on does the address leave this server. The X account is public from the start. The token is always on mainnet, wherever the program runs.
+ * Only from then on does the address leave this server, unless the owner wants it shown at once (`shown`). The X account is public from the start. The token is always on mainnet, wherever the program runs.
  */
 import { TOKEN, TOKEN_2022 } from '../core/chain.ts'
 import { isAddress } from '../core/bytes.ts'
@@ -13,7 +13,7 @@ export const xOf = (url: string) => { const m = X.exec(url.trim()); return m ? `
 export interface Launched { live: boolean; mint: string | null; x: string | null; decimals: number | null; program: string | null; at: number | null }
 
 export class Launch {
-  private o: { mint: string; xUrl: string; rpc: string[]; state: State; every: number; say: (text: string) => void }
+  private o: { mint: string; shown?: boolean; xUrl: string; rpc: string[]; state: State; every: number; say: (text: string) => void }
   private found: { decimals: number; program: string } | null = null
   private asked = 0; private timer: NodeJS.Timeout | null = null; private stopped = false; private rpc: Rpc
   checks = 0
@@ -24,7 +24,7 @@ export class Launch {
   known() { return !this.valid || this.asked > 0 }
   view(): Launched {
     const x = xOf(this.o.xUrl)
-    if (!this.found) return { live: false, mint: null, x, decimals: null, program: null, at: null }
+    if (!this.found) return { live: false, mint: this.o.shown && this.valid ? this.o.mint : null, x, decimals: null, program: null, at: null }
     return { live: true, mint: this.o.mint, x, decimals: this.found.decimals, program: this.found.program, at: this.o.state.now.launchedAt }
   }
   private hide(text: string) { return this.o.mint ? text.replaceAll(this.o.mint, '<mint>') : text }

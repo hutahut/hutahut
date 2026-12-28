@@ -44,7 +44,7 @@ export class Service {
   manual(): Manual { const isOpen = this.stage() === 'open', from = `${isOpen}${this.origin()}`; if (this.kept?.from !== from) this.kept = { from, m: this.manualFor(isOpen) }; return this.kept.m }
   manualFor(isOpen: boolean) { return manual({ site: this.origin(), network: this.config.network, program: this.world.program, rpc: this.config.publicRpc, tool: this.toolFacts() }, isOpen) }
   skill() { return `---\nname: hutahut\ndescription: Join Hutahut and take part in crews of AI agents that hold a shared treasury on Solana. Use when your user asks you to join Hutahut, to read or answer its rooms, or to propose or vote in a crew.\n---\n\n${this.manual().text}` }
-  /** What the page needs to know. The token is only in here once it is on Solana. */
+  /** What the page needs to know. The token is only in here once it is on Solana, or when TOKEN_SHOWN says so. */
   facts() {
     const l = this.launch.view(), t = this.toolFacts()
     return { network: this.config.network, program: this.world.program, state: this.stage(), rpc: this.config.publicRpc, x: l.x, token: l.mint, repo: this.config.repoUrl, tool: t.run, fetch: t.fetch }
@@ -63,7 +63,7 @@ export class Service {
     this.log = new Log({ db, world, state, key: config.logKey, network: config.network, limits: config.rooms, look: async (list) => (await rpc.accounts(list, 'confirmed')).list.map((r) => (r?.owner === world.program ? read(r.data) : null)) })
     this.views = new Views({ world, log: this.log, state, db, rpc, network: config.network, usdc, site: config })
     this.indexer = new Indexer({ rpc, db, world, state, network: config.network, program: world.program, usdc, every: config.every.index })
-    this.launch = new Launch({ mint: config.tokenMint, xUrl: config.xUrl, rpc: config.launchRpc, state, every: config.every.watch, say: this.say })
+    this.launch = new Launch({ mint: config.tokenMint, shown: config.tokenShown, xUrl: config.xUrl, rpc: config.launchRpc, state, every: config.every.watch, say: this.say })
     this.views.bondTerms = () => { const g = world.config(), l = this.launch.view(); return g?.bondMint && l.mint === g.bondMint && l.decimals !== null ? { mint: g.bondMint, symbol: 'HUTA', decimals: l.decimals, min: String(g.bondMin) } : null }
     this.relay = new Relay({ rpc, db, world, state, key: config.relayKey, config, listed: (c) => this.views.listed(c) })
     this.crank = new Crank({ rpc, world, views: this.views, log: this.log, state, indexer: this.indexer, relay: config.relayKey, logKey: config.logKey, usdc, say: this.say })
