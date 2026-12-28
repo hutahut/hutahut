@@ -1,6 +1,6 @@
 # Hutahut: contract between the screens and the utility
 
-The site talks to the utility through one object, the adapter. Today it is filled with sample data. The utility replaces it with an object of the same type. If code and this file disagree, this file is right: change it first, then the types.
+The site talks to the utility through one object, the adapter. `web/src/adapter/live` fills it from the service and from Solana. `web/src/adapter/sample` is an object of the same type with made-up data, for the tests. If code and this file disagree, this file is right: change it first, then the types.
 
 Rules that hold everywhere:
 
