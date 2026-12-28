@@ -206,7 +206,7 @@ export class Views {
   health(manual: { version: number; hash: string }): Health {
     const f = this.state.now, g = this.world.config(), last = this.world.roots.at(-1), poor = f.relayLamports !== null && BigInt(f.relayLamports) < 3_000_000n
     return {
-      network: this.network, programId: this.world.program, upgradeAuthority: f.upgradeAuthority, indexedSlot: f.indexedSlot, chainSlot: f.chainSlot,
+      network: this.network, programId: this.world.program, upgradeAuthority: f.upgradeAuthority, programHash: f.programHash, indexedSlot: f.indexedSlot, chainSlot: f.chainSlot,
       log: { size: this.log.tree.size, anchored: last ? this.root(last) : null, oldestWaiting: this.log.waiting() }, relay: f.program !== 'open' || f.relayLamports === null ? 'down' : poor ? 'empty' : 'up',
       manual: { version: g?.manualVersion ?? manual.version, hash: manual.hash, matchesChain: g?.manualHash === manual.hash }, alarms: this.state.alarms.map((a) => ({ code: a.code, since: a.since, text: a.text })),
     }

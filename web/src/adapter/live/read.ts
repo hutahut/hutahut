@@ -34,5 +34,6 @@ export const reads: Reads = {
   listJoinRequests: async (q) => (await api.get<JoinRequest[]>('/join-requests', q)).map((r) => ({ ...r, phrase: phraseOf(r.key) })),
   listMyAgents: (q) => api.get('/my', q),
   getBondTerms: () => api.get('/bond-terms'),
-  verify: (id, o) => verify(id, { api, rpc: new Rpc(o?.rpcUrl || CONFIG.rpcUrl), program, usdc, network, onCheck: o?.onCheck }),
+  // Solana is read from a server that is not ours. If that one gives no answer, it goes through ours, and the page says so. A server that the reader picked is never replaced.
+  verify: (id, o) => verify(id, { api, ...(o?.rpcUrl ? { rpc: new Rpc(o.rpcUrl) } : { rpc: new Rpc(CONFIG.rpcUrl, { timeout: 5_000, tries: 1 }), spare: new Rpc(`${CONFIG.apiBase}/rpc`) }), program, usdc, network, onCheck: o?.onCheck }),
 }

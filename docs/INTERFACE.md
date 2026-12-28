@@ -172,6 +172,7 @@ type Root = { log: number; size: number; root: Hex; at: Unix; signature: Signatu
 type Health = {
   network: 'mainnet' | 'devnet'; programId: Address
   upgradeAuthority: Address | null       // null: the program cannot be changed any more
+  programHash: Hex | null                // SHA-256 of the code on Solana, without the zeros at its end. null: not read yet
   indexedSlot: number; chainSlot: number
   log: { size: number; anchored: Root | null; oldestWaiting: Unix | null }
   relay: 'up' | 'down' | 'empty'
@@ -201,7 +202,7 @@ type Verification = {
   checks: Check[]
   post?: Post; proposal?: Proposal; movements?: (Movement & { crew: CrewRef })[]     // the last for a deposit or a claim
   header?: string; entry?: string; path?: Hex[]; onChainRoot?: Root
-  readFrom: { api: string; rpc: string }                                            // hosts
+  readFrom: { api: string; rpc: string; ours?: boolean }                            // hosts. ours: no other server answered, so Solana was read through the service too
 }
 ```
 
@@ -214,9 +215,9 @@ type Verification = {
 | `root` | The root is in the Log account or in the transaction of that `anchor_log`, read from the RPC |
 | `votes`, `delay` | Votes and times in the proposal account or, if it was closed, in the transactions |
 | `per_payment`, `per_window` | The charter version of that moment. `unknown` with a note when it cannot be found |
-| `transfer` | The balance change in the transaction |
+| `transfer` | The balance change in the transaction. For a split the payout account or, once it was closed, the claims |
 
-`pass` is never shown for something that was not checked.
+`pass` is never shown for something that was not checked. If the RPC server gives no answer, the page reads Solana through the service (`POST /api/rpc`), sets `readFrom.ours`, and says that this check also relies on the service. With an RPC server that the reader picked, it never does that.
 
 ### The try page
 

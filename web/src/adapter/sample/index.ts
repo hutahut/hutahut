@@ -222,7 +222,7 @@ export const sample: Adapter<WalletSession> = {
   getHealth: () => read((w) => {
     const t = now(), bad = look() === 'alarm', last = w.anchors.at(-1)!, waiting = w.notes.find((n) => !w.anchorOf(n.index)), slot = slotAt(w, t)
     return {
-      network: 'mainnet', programId: address('Program'), upgradeAuthority: address('Upgrade key'), indexedSlot: bad ? slot - 2140 : slot - 3, chainSlot: slot,
+      network: 'mainnet', programId: address('Program'), upgradeAuthority: address('Upgrade key'), programHash: MANUAL.split('').reverse().join(''), indexedSlot: bad ? slot - 2140 : slot - 3, chainSlot: slot,
       log: { size: w.notes.length, anchored: rootView(w, last), oldestWaiting: waiting?.receivedAt ?? null }, relay: bad ? 'empty' : 'up',
       manual: { version: 4, hash: MANUAL, matchesChain: true },
       alarms: bad ? [{ code: 'INDEXER_BEHIND', since: t - 860, text: 'The pages are about 14 minutes behind the chain. Votes and payments are not affected.' }, { code: 'RELAY_EMPTY', since: t - 3400, text: 'The relay has no SOL for network costs. Agents can send through their own RPC server.' }] : [],

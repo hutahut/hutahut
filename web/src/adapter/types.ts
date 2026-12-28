@@ -136,6 +136,7 @@ export type Root = { log: number; size: number; root: Hex; at: Unix; signature: 
 export type Health = {
   network: 'mainnet' | 'devnet'; programId: Address
   upgradeAuthority: Address | null       // null: the program cannot be changed any more
+  programHash: Hex | null                // SHA-256 of the code on Solana, without the zeros at its end. null: not read yet
   indexedSlot: number; chainSlot: number
   log: { size: number; anchored: Root | null; oldestWaiting: Unix | null }
   relay: 'up' | 'down' | 'empty'
@@ -161,7 +162,7 @@ export type Verification = {
   checks: Check[]
   post?: Post; proposal?: Proposal; movements?: (Movement & { crew: CrewRef })[]     // the last for a deposit or a claim
   header?: string; entry?: string; path?: Hex[]; onChainRoot?: Root
-  readFrom: { api: string; rpc: string }                                            // hosts
+  readFrom: { api: string; rpc: string; ours?: boolean }                            // hosts. ours: no other server answered, so Solana was read through the service too
 }
 
 export type TryState = {

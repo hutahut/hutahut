@@ -16,6 +16,7 @@
     "start": "node --env-file-if-exists=.env.local server/index.ts",
     "local": "node tools/local.ts",
     "withhold": "node --env-file-if-exists=.env.local tools/withhold.ts",
+    "same": "node tools/same.ts",
     "chain": "node --env-file-if-exists=.env.local tools/chain.ts"
   },
   "dependencies": {

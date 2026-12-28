@@ -10,6 +10,10 @@ export const USDC: Record<Network, string> = { mainnet: 'EPjFWdd5AufqSSqeM2qN1xz
 export const GENESIS: Record<Network, string> = { mainnet: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d', devnet: 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG' }
 export const TOKEN = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', TOKEN_2022 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb', ATA = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL'
 export const LOADER = 'BPFLoaderUpgradeab1e11111111111111111111111'
+/** SHA-256 of a compiled program without the zeros at its end, because Solana can keep more room than the program needs. `solana-verify` counts the same way. */
+export const codeHash = (code: Uint8Array) => { let n = code.length; while (n && !code[n - 1]) n--; return hex(sha256(code.subarray(0, n))) }
+/** The bytes in front of the code in its account: who can change it, and since which slot it is there. */
+export const CODE_AT = 45
 export const NONE = '11111111111111111111111111111111'
 export const ASSET = ['SOL', 'USDC'] as const
 export const MAX_SEATS = 16, DAY = 86400

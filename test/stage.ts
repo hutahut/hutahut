@@ -7,7 +7,7 @@ import { Client } from '../cli/client.ts'
 import { Keys } from '../cli/keys.ts'
 import { run, type Said } from '../cli/main.ts'
 import { decode, hex, sha256, utf8 } from '../core/bytes.ts'
-import { LOADER, PROGRAM_ID, USDC, calls } from '../core/chain.ts'
+import { CODE_AT, LOADER, PROGRAM_ID, USDC, calls } from '../core/chain.ts'
 import { keyFrom, type Key } from '../core/keys.ts'
 import { Rpc } from '../core/rpc.ts'
 import { budget, message, wire, type Ix } from '../core/tx.ts'
@@ -47,8 +47,8 @@ export class Stage {
   }
   async restart(pause = 0) { await this.s.stop(0); await nap(pause); this.s = await this.serve(); this.url = this.s.origin() }
   async init() {
-    const { c, node } = this, data = c.at.programData(), body = new Uint8Array(45)
-    body.set([3, 0, 0, 0]); body[12] = 1; body.set(decode(this.admin.address)!, 13); node.chain.put(data, LOADER, body)
+    const { c, node } = this, data = c.at.programData(), body = new Uint8Array(CODE_AT + 5)
+    body.set([3, 0, 0, 0]); body[12] = 1; body.set(decode(this.admin.address)!, 13); body.set([7, 0, 9], CODE_AT); node.chain.put(data, LOADER, body)
     const m = this.s.manualFor(true)
     await this.wallet(this.admin, c.simple('init_config', { who: this.admin.address, config: c.at.config(), log: c.at.log(0), programData: data }, { admin: this.admin.address, authority: this.log.k.address, version: m.version, hash: m.hash }))
     await until('the service to open', () => this.s.state.now.program === 'open' && this.s.world.config())

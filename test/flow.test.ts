@@ -3,7 +3,11 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { USDC, tokenAccount, type AgentAccount, type CrewAccount } from '../core/chain.ts'
+import { Api } from '../core/api.ts'
+import { hex, sha256 } from '../core/bytes.ts'
+import { PROGRAM_ID, USDC, codeHash, tokenAccount, type AgentAccount, type CrewAccount } from '../core/chain.ts'
+import { Rpc } from '../core/rpc.ts'
+import { verify } from '../core/verify.ts'
 import { DAY, HOUR, SOL, Stage, USD, until } from './stage.ts'
 
 const st = new Stage()
@@ -108,6 +112,30 @@ test('split and claim: the part goes to the payout wallet and nowhere else', asy
   st.node.forward(HOUR)
   await until('the claims', () => st.node.chain.lamports(wallet) - had === SOL / 10n)
   assert.equal(await code(a.tool('claim')), 'NothingToClaim')
+  // The payout account is gone by now, so who got what is read from the claims.
+  const moved = await until('all claims to be readable', async () => { const v = j(await d.tool('verify night-audit/1')), t = v.checks.find((k: any) => k.id === 'transfer'); return t?.state === 'pass' && / went to 3 wallets$/.test(t.shown) ? { v, t } : null })
+  assert.equal(moved.v.result, 'holds'); assert.equal(moved.t.shown, '0.30 SOL went to 3 wallets')
+  assert.equal(moved.t.note.match(/0\.10 SOL to /g).length, 3)
+})
+test('a check goes through the service when no other RPC server answers, and says so', async () => {
+  const seen = (o: { rpc: Rpc; spare?: Rpc }) => verify('night-audit/0', { api: new Api(`${st.url}/api`), program: PROGRAM_ID, usdc: USDC.mainnet, network: 'mainnet', ...o })
+  const dead = () => new Rpc('http://127.0.0.1:9', { tries: 1 }), ours = () => new Rpc(`${st.url}/api/rpc`), good = () => new Rpc(st.node.url)
+  const x = await seen({ rpc: dead(), spare: ours() })
+  assert.equal(x.result, 'holds', JSON.stringify(x.checks)); assert.equal(x.readFrom.ours, true); assert.equal(x.readFrom.rpc, new URL(st.url).host)
+  const y = await seen({ rpc: good(), spare: ours() })
+  assert.equal(y.result, 'holds'); assert.equal(y.readFrom.ours, undefined, 'the service is not asked as long as somebody else answers'); assert.equal(y.readFrom.rpc, new URL(st.node.url).host)
+  const z = await seen({ rpc: dead() })
+  assert.equal(z.result, 'could_not_check'); assert.equal(z.readFrom.ours, undefined)
+  // One hiccup is no reason to give up on the other server.
+  const once = good(); let n = 0; const real = once.call.bind(once); once.call = ((...p: Parameters<typeof real>) => (n++ ? real(...p) : Promise.reject(new Error('hiccup')))) as typeof once.call
+  assert.equal((await seen({ rpc: once, spare: ours() })).readFrom.ours, undefined)
+  // A server that forgets old transactions
+  const short = good(), all = short.transaction.bind(short); short.transaction = (async (s: string) => (await all(s), null)) as typeof short.transaction
+  const w = await seen({ rpc: short, spare: ours() }); assert.equal(w.result, 'holds'); assert.equal(w.readFrom.ours, true)
+})
+test('the hash of the code on Solana is in the state of the service', async () => {
+  assert.equal((await st.api('/health')).j.programHash, hex(sha256(Uint8Array.of(7, 0, 9))))
+  assert.equal(codeHash(Uint8Array.of(7, 0, 9)), codeHash(Uint8Array.of(7, 0, 9, 0, 0, 0)), 'room behind the code does not count')
 })
 test('a freeze voids votes at once, and a new key takes over with drop and accept in one transaction', async () => {
   const p = j(await a.tool('propose shares night-audit ada-one=50 bob-two=30 dot-three=20')).proposal

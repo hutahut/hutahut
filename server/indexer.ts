@@ -2,7 +2,7 @@
  * Follows the program at `finalized`. It stores calls and accounts as bytes, and World makes sense of them. Only the leader runs this.
  * A transaction is stored together with the accounts it touched and the cursor, so a kill in the middle loses nothing and doubles nothing.
  */
-import { LOADER, USDC, read, tokenAccount, type Network } from '../core/chain.ts'
+import { CODE_AT, LOADER, USDC, codeHash, read, tokenAccount, type Network } from '../core/chain.ts'
 import { gained, keysOf, stepsOf, type Step } from '../core/calls.ts'
 import { encode } from '../core/bytes.ts'
 import type { Rpc, Raw, SignatureInfo, Tx } from '../core/rpc.ts'
@@ -59,7 +59,7 @@ export class Indexer {
     const authority = d?.owner === LOADER && d.data[12] === 1 ? encode(d.data.subarray(13, 45)) : null
     // The settings first, then the word that it is open.
     if (g && p?.executable && !this.world.known.has(at.config())) await this.refresh([at.config(), at.log(0)])
-    await this.state.set({ program: !p?.executable ? 'absent' : !g || g.owner !== this.program ? 'bare' : 'open', upgradeAuthority: authority })
+    await this.state.set({ program: !p?.executable ? 'absent' : !g || g.owner !== this.program ? 'bare' : 'open', upgradeAuthority: authority, programHash: d?.owner === LOADER && d.data.length > CODE_AT ? codeHash(d.data.subarray(CODE_AT)) : null })
   }
   private async store(list: SignatureInfo[]) {
     const good = list.filter((x) => !x.err), txs = new Map<string, Tx>()

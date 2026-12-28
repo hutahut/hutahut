@@ -15,7 +15,7 @@ import { sendAsset } from './static.ts'
 
 const LIMIT = 48 * 1024, HOUR = 3600
 /** What the page may ask Solana through this server. Nothing that costs much. */
-const RPC = new Set(['getLatestBlockhash', 'getAccountInfo', 'getMultipleAccounts', 'getBalance', 'getSignatureStatuses', 'getBlockHeight', 'getSlot', 'getTransaction', 'simulateTransaction', 'sendTransaction', 'getMinimumBalanceForRentExemption', 'getRecentPrioritizationFees', 'getFeeForMessage'])
+const RPC = new Set(['getLatestBlockhash', 'getAccountInfo', 'getMultipleAccounts', 'getBalance', 'getSignatureStatuses', 'getBlockHeight', 'getSlot', 'getTransaction', 'getSignaturesForAddress', 'simulateTransaction', 'sendTransaction', 'getMinimumBalanceForRentExemption', 'getRecentPrioritizationFees', 'getFeeForMessage'])
 const STATUS: Record<string, number> = { RateLimited: 429, RelayLimit: 429, RelayEmpty: 503, RoomClosed: 403, NETWORK: 502, NotFound: 404, TooLarge: 413 }
 const AGAIN = new Set(['RateLimited', 'RelayLimit', 'RelayEmpty', 'NETWORK', 'UNCONFIRMED', 'Internal'])
 const lost = (what: string) => new Refusal('NotFound', what)

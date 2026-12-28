@@ -4,12 +4,12 @@ import { time } from '../core/time.ts'
 
 export interface Facts {
   /** `absent`: no program at the address. `bare`: it is there and not set up yet. */ program: 'unknown' | 'absent' | 'bare' | 'open'
-  upgradeAuthority: string | null; indexedSlot: number; chainSlot: number; seenAt: number; keeps: string
+  upgradeAuthority: string | null; programHash: string | null; indexedSlot: number; chainSlot: number; seenAt: number; keeps: string
   relayLamports: string | null; logLamports: string | null; launchedAt: number | null
 }
 export interface Alarm { code: string; since: number; text: string }
 export class State {
-  now: Facts = { program: 'unknown', upgradeAuthority: null, indexedSlot: 0, chainSlot: 0, seenAt: 0, keeps: '890880', relayLamports: null, logLamports: null, launchedAt: null }
+  now: Facts = { program: 'unknown', upgradeAuthority: null, programHash: null, indexedSlot: 0, chainSlot: 0, seenAt: 0, keeps: '890880', relayLamports: null, logLamports: null, launchedAt: null }
   alarms: Alarm[] = []
   private db: Db
   constructor(db: Db) { this.db = db }

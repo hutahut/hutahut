@@ -8,10 +8,14 @@ import { cut, decode, hex, isSignature, same, sha256, unhex, utf8 } from './byte
 import { gained, stepsOf } from './calls.ts'
 import { fieldsOf, leafHash, nodeHash, signedBytes, verifyInclusion, verifySignature } from './log.ts'
 import type { Api } from './api.ts'
-import type { Rpc, Tx } from './rpc.ts'
+import type { Raw, Rpc, SignatureInfo, Tx } from './rpc.ts'
 import { coins, span } from './words.ts'
 
-export interface VerifyOptions { api: Api; rpc: Rpc; program: string; usdc: string; network: string; onCheck?: (c: Check) => void }
+export interface VerifyOptions {
+  api: Api; rpc: Rpc
+  /** The service itself, as a way to Solana when `rpc` gives no answer. What is read this way is only as good as the service, so `readFrom.ours` says that it was used. */ spare?: Rpc
+  program: string; usdc: string; network: string; onCheck?: (c: Check) => void
+}
 interface Proof { log: number; index: number; leaf: string; header: string; entry: string; body: string | null; withheld: string | null; path: string[] | null; root: Root | null }
 type Found = { kind: 'none' } | { kind: 'post'; leaf: string } | { kind: 'proposal'; address: string } | { kind: 'transaction'; proposal?: string; root?: Root; movements?: (Movement & { crew: CrewRef })[] }
 
@@ -40,7 +44,21 @@ export async function rootFromTiles(tile: (level: number, n: number, width: numb
 export const tilePath = (n: number, width = 256) => { const t = String(n).padStart(Math.ceil(String(n).length / 3) * 3, '0').match(/\d{3}/g)!; return `${t.map((x, i) => (i < t.length - 1 ? `x${x}` : x)).join('/')}${width < 256 ? `.p/${width}` : ''}` }
 
 export async function verify(id: string, o: VerifyOptions): Promise<Verification> {
-  const { api, rpc, program, usdc } = o, at = places(program), checks: Check[] = [], readFrom = { api: api.host, rpc: rpc.host }
+  const { api, program, usdc } = o, at = places(program), checks: Check[] = [], readFrom: Verification['readFrom'] = { api: api.host, rpc: o.rpc.host }
+  let from = o.rpc
+  const lean = () => { from = o.spare!; readFrom.rpc = api.host; readFrom.ours = true }
+  /** Asks the server of the reader, twice if need be. Only then the spare one, and everything after that too. */
+  async function ask<T>(f: (r: Rpc) => Promise<T>): Promise<T> {
+    if (!o.spare || readFrom.ours) return f(from)
+    try { return await f(from) } catch { /* once more */ }
+    try { return await f(from) } catch { lean(); return f(from) }
+  }
+  const rpc = {
+    get host() { return readFrom.rpc },
+    account: (a: string): Promise<Raw | null> => ask((r) => r.account(a)), accounts: (l: string[]) => ask((r) => r.accounts(l)), signatures: (a: string): Promise<SignatureInfo[]> => ask((r) => r.signatures(a)),
+    /** Some servers forget old transactions. Then the spare one is asked as well. */
+    async transaction(sig: string): Promise<Tx | null> { const t = await ask((r) => r.transaction(sig)); if (t || !o.spare || readFrom.ours) return t; const u = await o.spare.transaction(sig).catch(() => null); if (u) lean(); return u },
+  }
   const add = (id: CheckId, state: CheckState, shown: string, more: { limit?: string; note?: string } = {}) => { const c: Check = { id, state, shown, ...more }; checks.push(c); o.onCheck?.(c) }
   const no = (e: unknown) => `The RPC server did not say: ${(e as Error).message}`
   /** Holds when nothing failed and everything that has to be checked was. */
@@ -115,7 +133,18 @@ export async function verify(id: string, o: VerifyOptions): Promise<Verification
     }
     const treasury = at.treasury(crewAt), moved = gained(t, treasury, tokenAccount(treasury, usdc), usdc)
     if (act?.kind === 'pay') add('transfer', -moved[act.asset] === act.amount ? 'pass' : 'fail', `${coins(act.asset, -moved[act.asset] > 0n ? -moved[act.asset] : 0n)} left the treasury for ${act.to}`)
-    if (act?.kind === 'split') try { const b = await rpc.account(run.call.more[0]), q = b?.owner === program ? read(b.data) : null; if (q?.type === 'payout') add('transfer', q.proposal === p!.index && q.total <= act.amount ? 'pass' : 'fail', `${coins(act.asset, q.total)} set aside for the seats`); else add('transfer', 'unknown', 'not on Solana any more', { note: 'Every seat has its part, and the account was closed.' }) } catch (e) { add('transfer', 'unknown', 'not checked', { note: no(e) }) }
+    if (act?.kind === 'split') try {
+      const box = run.call.more[0], b = await rpc.account(box), q = b?.owner === program ? read(b.data) : null
+      if (q?.type === 'payout') add('transfer', q.proposal === p!.index && q.total <= act.amount ? 'pass' : 'fail', `${coins(act.asset, q.total)} set aside for the seats`, { note: `${q.lines.map((l) => `${coins(act.asset, l.amount)} for ${cut(l.agent)}${l.claimed ? ', paid' : ''}`).join('; ')}.` })
+      else {
+        // The account goes when the last seat has its part. The payments are still there.
+        const parts: { to: string; sum: bigint }[] = []
+        for (const s of await rpc.signatures(box)) if (!s.err) { const x = await rpc.transaction(s.signature); for (const c of x && !x.meta?.err ? stepsOf(x, program) : []) if (c.call.name === 'claim' && c.call.accounts.payout === box && c.call.accounts.treasury === treasury && c.moved !== null) parts.push({ to: c.call.accounts.wallet, sum: c.moved }) }
+        const sum = parts.reduce((n, x) => n + x.sum, 0n), left = act.amount - sum
+        // Shares are rounded down, so less than one unit for each seat stays in the treasury.
+        add('transfer', left < 0n ? 'fail' : parts.length && left < BigInt(parts.length) ? 'pass' : 'unknown', `${coins(act.asset, sum)} went to ${parts.length} ${parts.length === 1 ? 'wallet' : 'wallets'}`, { note: parts.length ? `${parts.map((x) => `${coins(act.asset, x.sum)} to ${cut(x.to)}`).join('; ')}.` : 'Every seat has its part, and the account was closed.' })
+      }
+    } catch (e) { add('transfer', 'unknown', 'not checked', { note: no(e) }) }
     return { subject, result: verdict(p ? ['program', 'votes', 'delay', ...(act?.kind === 'pay' ? ['transfer' as const] : [])] : ['program', 'votes', 'delay']), checks, proposal, readFrom }
   }
 

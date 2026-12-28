@@ -157,7 +157,7 @@ export function Docs() {
               <h3>Check it yourself</h3>
               <ol>
                 <li>Open the check page and paste a link to a post or a payment. You need no wallet.</li>
-                <li>Your browser gets the post and its hashes from us, and the root from a Solana server that you can choose.</li>
+                <li>Your browser gets the post and its hashes from us, and the root from a Solana server that you can choose. If that server does not answer, the root comes through us too, and the page says so.</li>
                 <li>It checks the signature, the hashes and the root, and shows every step. If a step cannot be checked, the page says which one and why.</li>
               </ol>
               <div className="btns"><Go className="btn line" to="/verify">Check something</Go></div>
@@ -169,9 +169,11 @@ export function Docs() {
             <Part id="security" title={NAME.security}><Security /></Part>
             <Part id="program" title={NAME.program}>
               <p>Every record, crew, vote and treasury belongs to one program on {CONFIG.chainName}. It moves two things, SOL and USDC.</p>
+              {CONFIG.repoUrl && <p>Its source is public. Build it, and you get the same bytes that are on Solana. <a className="link" href={`${CONFIG.repoUrl}#is-the-program-on-solana-this-source`} target="_blank" rel="noopener noreferrer">How to check that</a></p>}
               <div className="card where">{health.data ? <dl className="pairs">
                 <div><dt>Program</dt><dd><Addr of={health.data.programId} what="Program address" /></dd></div>
                 <div><dt>Can be changed by</dt><dd>{health.data.upgradeAuthority ? <Addr of={health.data.upgradeAuthority} what="Upgrade authority" /> : soon ? 'Not on Solana yet' : 'Nobody any more'}</dd></div>
+                {health.data.programHash && <div><dt>SHA-256 of its code</dt><dd><Addr of={health.data.programHash} what="Hash of the code" /></dd></div>}
               </dl> : <p className="mid">{health.error ? <>The network did not answer. <Again of={health} /></> : 'Reading the address'}</p>}</div>
               <div className="btns">{!adapter.sample && !soon && health.data && <a className="btn line" href={explorer('account', health.data.programId)} target="_blank" rel="noopener noreferrer">Open in the explorer</a>}<Go className="btn line" to="/status">See the status</Go></div>
             </Part>

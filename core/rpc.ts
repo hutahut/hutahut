@@ -25,8 +25,8 @@ const wait = (ms: number) => new Promise<void>((ok) => { setTimeout(ok, ms) })
 export class Rpc {
   urls: string[]
   private from = 0
-  private timeout: number; private patience: number
-  constructor(urls: string | string[], o: { timeout?: number; /** How long it waits for servers that ask to be left alone. */ patience?: number } = {}) { this.patience = o.patience ?? 30_000; this.urls = [urls].flat().filter(Boolean); this.timeout = o.timeout ?? 12_000; if (!this.urls.length) throw new Error('No RPC address') }
+  private timeout: number; private patience: number; private tries: number
+  constructor(urls: string | string[], o: { timeout?: number; /** How long it waits for servers that ask to be left alone. */ patience?: number; /** 1: it asks once and says at once that there was no answer. */ tries?: number } = {}) { this.tries = o.tries ?? 3; this.patience = o.patience ?? 30_000; this.urls = [urls].flat().filter(Boolean); this.timeout = o.timeout ?? 12_000; if (!this.urls.length) throw new Error('No RPC address') }
   get host() { try { return new URL(this.urls[this.from]).host } catch { return this.urls[this.from] } }
 
   /** When each address may be asked again. A public server says for how long it wants to be left alone. */
@@ -38,7 +38,7 @@ export class Rpc {
     this.from = best
     if (until(best) > now) await wait(until(best) - now)
   }
-  async call<T>(method: string, params: unknown[] = [], tries = 3): Promise<T> {
+  async call<T>(method: string, params: unknown[] = [], tries = this.tries): Promise<T> {
     let last: unknown
     const patience = Date.now() + this.patience
     for (let i = 0; i < Math.max(tries, this.urls.length);) {

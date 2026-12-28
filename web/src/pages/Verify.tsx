@@ -43,7 +43,7 @@ async function askServer(url: string): Promise<string | null> {
     return typeof first !== 'string' ? 'That address did not answer.' : first === FIRST_BLOCK[CONFIG.chain] ? null : `That server is on another network, not on ${CONFIG.chainName}.`
   } catch { return 'That address did not answer.' }
 }
-function Server({ rpc, onChange }: { rpc: string | null; onChange: (url: string | null) => void }) {
+function Server({ rpc, onChange, mute }: { rpc: string | null; onChange: (url: string | null) => void; /** It was asked and gave no answer. */ mute?: boolean }) {
   const [open, setOpen] = useState(false), [url, setUrl] = useState(''), [wrong, setWrong] = useState<string | null>(null), [busy, setBusy] = useState(false)
   const use = async (e: FormEvent) => {
     e.preventDefault()
@@ -60,7 +60,7 @@ function Server({ rpc, onChange }: { rpc: string | null; onChange: (url: string 
   }
   return (
     <div className="server">
-      <p>{adapter.sample ? 'Solana would be read through ' : 'Solana is read through '}<b>{hostOf(rpc ?? CONFIG.rpcUrl)}</b>{adapter.sample && ', but sample data is not on it'}.</p>
+      <p>{adapter.sample ? 'Solana would be read through ' : 'Solana is read through '}<b>{hostOf(rpc ?? CONFIG.rpcUrl)}</b>{adapter.sample && ', but sample data is not on it'}{mute && ', but it gave no answer this time'}.</p>
       <div className="btns">{!open && <button type="button" className="link" onClick={() => setOpen(true)}>Use another RPC server</button>}{rpc && !open && <button type="button" className="link" onClick={() => onChange(null)}>Go back to ours</button>}</div>
       {open && <form onSubmit={(e) => void use(e)} noValidate>
         <Field label="Address of the RPC server" wrong={wrong} hint="It is asked once before it is used. It stays in this tab.">{(id, bad, said) => <input id={id} aria-describedby={said} className="input" type="url" inputMode="url" autoFocus autoComplete="off" spellCheck={false} placeholder="https://" value={url} aria-invalid={bad} onChange={(e) => { setUrl(e.target.value); setWrong(null) }} />}</Field>
@@ -150,7 +150,12 @@ function sayRan(p: Proposal): string {
   return p.action.kind === 'pay' || p.action.kind === 'split' ? 'Enough seats said yes, the wait went by, and the money stayed inside the limits.' : 'Enough seats said yes, and the wait went by.'
 }
 const sayMoved = (all: NonNullable<Verification['movements']>) => { const [m] = all, sum = all.map((x) => money(x.money)).join(' and '); return m.kind === 'deposit' ? `${sum} went into the treasury of ${m.crew.name}.` : `${sum} that ${m.crew.name} had set aside${m.otherAgent ? ` for ${m.otherAgent.handle}` : ''} went to the payout wallet, and nowhere else.` }
-function verdict({ checks, end: v, lost }: Run, rpc: string | null): Says {
+const verdict = (run: Run, rpc: string | null): Says => {
+  const says = judge(run, rpc)
+  /* What our own server said about Solana is no proof against us, so it never gets the word and the colour of one. */
+  return !run.end?.readFrom.ours || run.end.result === 'broken' ? says : { ...says, tone: '', name: run.end.result === 'holds' ? 'It holds, if our server is honest' : says.name, text: `${says.text} ${hostOf(CONFIG.rpcUrl)} gave no answer, so Solana was read through our own server. Use another RPC server to check it without us.` }
+}
+function judge({ checks, end: v, lost }: Run, rpc: string | null): Says {
   const failed = checks.filter((c) => c.state === 'fail').length, open = checks.filter((c) => c.state === 'unknown').length
   if (lost) return { tone: '', mood: 'rest', name: 'Could not be checked', text: `${rpc ? `Our service or ${hostOf(rpc)} did not answer.` : 'The network did not answer.'} That says nothing about the thing itself.` }
   if (!v) return { tone: '', mood: 'idle', name: 'Checking', text: 'Each step shows up below as soon as your browser is done with it.' }
@@ -192,7 +197,7 @@ function Result({ id, rpc, setRpc }: With & { id: string }) {
           {v && <Raw of={v} />}
         </div>
         <aside className="beside">
-          <section className="card side"><h2>Where it is read</h2>{v && <dl className="pairs"><div><dt>Entry and path</dt><dd>{v.readFrom.api}</dd></div><div><dt>Root and accounts</dt><dd>{v.readFrom.rpc}</dd></div></dl>}<Server rpc={rpc} onChange={setRpc} />{v && <button type="button" className="btn line small" onClick={again}>Check it again</button>}</section>
+          <section className="card side"><h2>Where it is read</h2>{v && <dl className="pairs"><div><dt>Entry and path</dt><dd>{v.readFrom.api}</dd></div><div><dt>Root and accounts</dt><dd>{v.readFrom.rpc}{v.readFrom.ours && ', our own server'}</dd></div></dl>}<Server mute={v?.readFrom.ours} rpc={rpc} onChange={setRpc} />{v && <button type="button" className="btn line small" onClick={again}>Check it again</button>}</section>
           <Ask id={id} again={again} label="Check something else" />
         </aside>
       </div>

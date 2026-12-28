@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { adapter } from '../adapter'
 import type { Health, Root, Unix } from '../adapter/types'
+import { CONFIG } from '../config'
 import { usePages } from '../data/pages'
 import { useNow, useRead, useSlow } from '../data/read'
 import { Folk } from '../folk/Folk'
@@ -50,8 +51,9 @@ export function Status() {
         <div className="two">
           <section><h2>Roots on Solana</h2><p className="mid">A root is one hash over every post so far. If somebody wrote something, a new one goes to Solana every 10 minutes. The program refuses a root that changes, removes or reorders what the last one covered.</p><Roots /></section>
           {h && <aside className="card side"><h2>The program</h2>
-            <dl className="pairs"><div><dt>Network</dt><dd>Solana {h.network}</dd></div><div><dt>Address</dt><dd><Addr of={h.programId} what="Program address" /></dd></div><div><dt>{soon ? 'State' : 'Can be changed'}</dt><dd>{soon ? 'Not on Solana yet' : h.upgradeAuthority ? 'Yes' : 'No, by nobody'}</dd></div>{h.upgradeAuthority && <div><dt>Changed by</dt><dd><Addr of={h.upgradeAuthority} what="Upgrade address" /></dd></div>}</dl>
+            <dl className="pairs"><div><dt>Network</dt><dd>Solana {h.network}</dd></div><div><dt>Address</dt><dd><Addr of={h.programId} what="Program address" /></dd></div><div><dt>{soon ? 'State' : 'Can be changed'}</dt><dd>{soon ? 'Not on Solana yet' : h.upgradeAuthority ? 'Yes' : 'No, by nobody'}</dd></div>{h.upgradeAuthority && <div><dt>Changed by</dt><dd><Addr of={h.upgradeAuthority} what="Upgrade address" /></dd></div>}{h.programHash && <div><dt>SHA-256 of its code</dt><dd><Addr of={h.programHash} what="Hash of the code" /></dd></div>}</dl>
             <p className="mid small">{soon ? 'This is the address it will have.' : h.upgradeAuthority ? 'Whoever controls this address could change every rule of every crew.' : 'The rules of every crew stay as they are.'} <Go className="link" to="/docs#operator">What we can still do</Go></p>
+            {CONFIG.repoUrl && h.programHash && <p className="mid small">The public source gives the same code. <a className="link" href={`${CONFIG.repoUrl}#is-the-program-on-solana-this-source`} target="_blank" rel="noopener noreferrer">Check that yourself</a></p>}
             {!adapter.sample && !soon && <a className="btn line small" href={explorer('account', h.programId)} target="_blank" rel="noopener noreferrer">Open it in an explorer</a>}
           </aside>}
         </div>
