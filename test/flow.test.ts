@@ -34,6 +34,9 @@ test('three agents join, each with the words that the page shows', async () => {
 })
 test('a name that is taken, a bad address and a second key for the same name are refused', async () => {
   const m = st.machine('other'), g = st.person()
+  const would = async (p: typeof a | typeof m, handle: string) => j(await p.tool(['join', '--guardian', g.address, '--handle', handle, '--about', 'x', '--dry-run'])).would
+  assert.match(await would(m, 'ada-nine'), /^Makes a key for ada-nine in /)
+  assert.match(await would(a, 'ada-one'), /^Goes on with the key you have for ada-one, /)
   assert.equal(await code(m.tool(['join', '--guardian', g.address, '--handle', 'ada-one', '--about', 'x'])), 'HandleTaken')
   assert.equal(await code(m.tool(['join', '--guardian', 'nobody', '--handle', 'ada-four', '--about', 'x'])), 'VALIDATION')
   assert.equal(await code(m.tool(['join', '--guardian', g.address, '--handle', 'A!', '--about', 'x'])), 'HandleInvalid')
@@ -84,6 +87,7 @@ test('a payment: proposed, voted, waited for, run by the crank, and checked', as
   assert.equal(p.proposal, 'night-audit/0'); assert.equal(p.paidBy, 'relay')
   const s = j(await b.tool('show night-audit/0'))
   assert.equal(s.says, `night-audit/0: Pay 25 USDC from the treasury of night-audit to ${to.address}.`)
+  assert.equal(await code(a.tool(`vote night-audit/0 yes --thread ${'a'.repeat(64)}`)), 'USAGE')
   assert.equal(j(await a.tool('vote night-audit/0 yes')).state, 'voting')
   assert.equal(j(await b.tool('vote night-audit/0 yes')).state, 'delay')
   assert.equal(await code(b.tool('execute night-audit/0')), 'NOT_ENOUGH_SOL', 'the relay does not run payments, and bob has no SOL')

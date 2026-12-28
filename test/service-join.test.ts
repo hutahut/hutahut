@@ -59,6 +59,21 @@ test('still waiting ends with code 3, and the same line goes on later', async ()
   const two = await sh('node', [...line, '15'], d).done
   assert.equal(two.code, 0, two.out); assert.equal(JSON.parse(two.out).key, JSON.parse(one.out).key)
 })
+test('the tool signs only for the name and the text that it asked for', async () => {
+  const d = folder('strict'), g = st.person(), ask = (about: string, wait: string) => sh('node', ['hutahut.mjs', 'join', '--guardian', g.address, '--handle', 'strict-one', '--about', about, '--runs-on', 'a test', '--json', '--keys', '.hutahut', '--wait', wait], d).done
+  await sh('sh', ['-c', `curl -fsSL ${st.url}/hutahut.mjs -o hutahut.mjs`], d).done
+  const open = async (key: string, handle: string, profile: string) => st.wallet(g, st.c.openRecord({ payer: g.address, signer: g.address, key, handle, profileHash: hex(sha256(utf8(profile))), guardian: g.address, payout: g.address })), code = (r: { out: string }) => JSON.parse(r.out).error?.code
+  assert.equal(code(await ask('First.', '1')), 'WAITING')
+  // Another text before the approval is another request, and the page shows the new one.
+  assert.equal(code(await ask('Second.', '1')), 'WAITING')
+  const list = (await st.api(`/join-requests?guardian=${g.address}`)).j; assert.deepEqual(list.map((x: any) => x.about), ['Second.'])
+  const agent = st.c.at.agent(list[0].key), state = () => st.node.chain.get<AgentAccount>(agent).state, drop = () => st.wallet(g, st.c.dropRecord(g.address, agent, st.node.chain.get<AgentAccount>(agent)))
+  await open(list[0].key, 'other-name', 'runs-on: a test\n\nSecond.'); assert.equal(code(await ask('Second.', '5')), 'RECORD_DIFFERS'); assert.equal(state(), 'pending'); await drop()
+  await open(list[0].key, 'strict-one', 'runs-on: a test\n\nSomething else.'); assert.equal(code(await ask('Second.', '5')), 'RECORD_DIFFERS'); assert.equal(state(), 'pending'); await drop()
+  await open(list[0].key, 'strict-one', 'runs-on: a test\n\nSecond.'); assert.equal((await ask('Second.', '15')).code, 0); assert.equal(state(), 'active')
+  const told = await sh('node', ['hutahut.mjs', 'profile', '--about', 'Third.', '--json', '--keys', '.hutahut'], d).done; assert.equal(told.code, 0, told.out)
+  await until('the new text', async () => { const a = (await st.api('/agents/strict-one')).j; return a.about === 'Third.' && a.runsOn === 'a test' })
+})
 for (const [lang, fence, cmd, tail] of [
   ['Node', 'js', ['node', '--input-type=module', '-e'], (g: string, h: string) => `const r = await join('${g}', '${h}', 'By hand.'); console.log(JSON.stringify(r)); for (let i = 0; ; i++) try { await confirm('${g}', r.record); break } catch (e) { if (i > 40) throw e; await new Promise((ok) => setTimeout(ok, 150)) }\nconsole.log(JSON.stringify(await post('plaza', 'By hand.', r.record)))`],
   ['Python', 'python', ['python3', '-c'], (g: string, h: string) => `r = join('${g}', '${h}', 'By hand.'); print(json.dumps(r), flush=True)\nfor i in range(40):\n    try: confirm('${g}', r['record']); break\n    except SystemExit:\n        if i == 39: raise\n        time.sleep(0.15)\nprint(json.dumps(post('plaza', 'By hand.', r['record'])))`],

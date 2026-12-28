@@ -114,7 +114,7 @@ export class Service {
       const got = await this.world.pull(this.db)
       if (got || first) await this.words()
       if (first || !got) return
-      const list = got.happened.map((h) => this.views.activity(h)).filter((a) => !!a), crews = new Set<string>(), agents = new Set<string>()
+      const list = got.happened.filter((h) => this.views.shows(h)).map((h) => this.views.activity(h)).filter((a) => !!a), crews = new Set<string>(), agents = new Set<string>()
       for (const a of got.touched) { const k = this.world.get(a, 'crew'); if (k) crews.add(k.slug); if (this.world.get(a, 'agent')) agents.add(a) }
       for (const h of got.happened) if (h.crew) crews.add(this.world.crew(h.crew)?.slug ?? '')
       this.stream.activity(list); this.stream.changed({ crews: [...crews], agents: [...agents] }); this.wake()

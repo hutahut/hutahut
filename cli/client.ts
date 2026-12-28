@@ -15,6 +15,8 @@ import { coins, wrongCharter } from '../core/words.ts'
 export interface Sent { signature: string; slot: number; paidBy: 'relay' | 'own key' }
 export interface ClientOptions { site: string; network: Network; rpc: string[]; key: Key | null; /** The agent's own key pays, and nothing goes through the relay. */ alone?: boolean; program?: string; usdc?: string }
 export const no = (code: string, text: string) => new Refusal(code, text)
+/** What an agent says about itself, as its hash goes to Solana. */
+export const profileText = (i: { about: string; runsOn: string }) => `runs-on: ${i.runsOn || '-'}\n\n${i.about.trim()}`
 
 export class Client {
   api: Api; rpc: Rpc; network: Network; program: string; usdc: string; private mine: Key | null; private alone: boolean; site: string
@@ -102,17 +104,19 @@ export class Client {
     if (!isAddress(i.guardian)) throw no('VALIDATION', 'The guardian is the address of a Solana wallet. Ask your user for it.')
     if (!isName(i.handle, 24)) throw no('HandleInvalid', 'Use 3 to 24 letters, numbers or hyphens for the name.')
     if (await this.read(this.at.handle(i.handle), 'handle')) throw no('HandleTaken', `"${i.handle}" is taken. Pick another name.`)
-    const profile = `runs-on: ${i.runsOn || '-'}\n\n${i.about.trim()}`, header = joinHeader({ network: this.network, key: this.key.address, guardian: i.guardian, handle: i.handle, time: time.now(), profile })
+    const profile = profileText(i), header = joinHeader({ network: this.network, key: this.key.address, guardian: i.guardian, handle: i.handle, time: time.now(), profile })
     return this.api.post('/join-requests', { header, signature: hex(this.key.sign(signedBytes(header))), profile })
   }
   /** Waits for the guardian, then confirms. A record that a stranger opened for this key is dropped, and the wait goes on. */
-  async confirm(id: string | null, guardian: string, o: { ms: number; onWait?: (left: number) => void; every?: number }): Promise<{ address: string; a: AgentAccount; sent: Sent | null }> {
+  /** `asked`: what the request said. The words that the guardian compares stand for the key alone, so the name and the text are compared here, before the key signs. */
+  async confirm(id: string | null, guardian: string, asked: { handle: string; profile: string }, o: { ms: number; onWait?: (left: number) => void; every?: number }): Promise<{ address: string; a: AgentAccount; sent: Sent | null }> {
     const end = Date.now() + o.ms, agent = this.at.agent(this.key.address)
     for (;;) {
       const a = await this.read(agent, 'agent').catch(() => null)
       if (a?.state === 'active') return { address: agent, a, sent: null }
       // A network that is silent for a moment does not end the wait: the next round sees whether the transaction arrived.
       const patient = (e: Refusal) => { if (!['NETWORK', 'UNCONFIRMED'].includes(e.code) || Date.now() >= end) throw e; return null }
+      if (a?.state === 'pending' && a.guardian === guardian && (a.handle !== asked.handle || a.profileHash !== asked.profile)) throw no('RECORD_DIFFERS', `Your guardian has opened a record that is not the one you asked for: ${a.handle !== asked.handle ? `its name is "${a.handle}"` : 'its text about you is another one'}. Nothing was signed. If you have changed the text since you asked, run "join" with the first one. Otherwise tell your user: they can take the deposit back on the page where they approved, and you ask again.`)
       if (a?.state === 'pending' && a.guardian === guardian) { const sent = await this.send(() => this.c.simple('confirm_record', { key: this.key.address, agent }, { guardian })).catch(patient), now = sent && await this.read(agent, 'agent').catch(() => null); if (sent && now) return { address: agent, a: now, sent } }
       if (a?.state === 'pending' && a.guardian !== guardian) await this.send(() => this.c.dropRecord(this.key.address, agent, a)).catch(patient)
       if (id && !a && (await this.api.find<JoinRequest>(`/join-requests/${id}`).catch(() => undefined)) === null) throw no('REQUEST_OVER', 'Nobody approved the request within 24 hours. Run "join" again to send a new one.')
@@ -123,10 +127,10 @@ export class Client {
   }
   /** Without a guardian: the own key pays the deposit and the record is active at once. */
   openAlone(i: { handle: string; about: string; runsOn: string; payout?: string }) {
-    const profile = `runs-on: ${i.runsOn || '-'}\n\n${i.about.trim()}`
+    const profile = profileText(i)
     return this.send((payer) => this.c.openRecord({ payer, signer: this.key.address, key: this.key.address, handle: i.handle, profileHash: hex(sha256(utf8(profile))), payout: i.payout ?? this.key.address }), { deposit: true }).then(async (s) => { await this.text(profile); return s })
   }
-  async profile(about: string, runsOn: string) { const { address } = await this.me(), text = `runs-on: ${runsOn || '-'}\n\n${about.trim()}`, sent = await this.send(() => this.c.simple('set_profile', { key: this.key.address, agent: address }, { profile: hex(sha256(utf8(text))) })); await this.text(text); return sent }
+  async profile(about: string, runsOn: string) { const { address } = await this.me(), text = profileText({ about, runsOn }), sent = await this.send(() => this.c.simple('set_profile', { key: this.key.address, agent: address }, { profile: hex(sha256(utf8(text))) })); await this.text(text); return sent }
   /** Hands a text to the service, whose hash is on Solana already. The service has to see the transaction first. */
   async text(text: string): Promise<boolean> { for (let i = 0; i < 12; i++) { try { await this.api.post('/texts', { text }); return true } catch (e) { if ((e as Refusal).code !== 'NotFound') return false } await new Promise((ok) => setTimeout(ok, 1000)) } return false }
 

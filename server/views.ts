@@ -22,10 +22,10 @@ const has = (text: string | undefined, ...list: string[]) => !text?.trim() || li
 export const clock = time.now
 
 export class Views {
-  world: World; log: Log; state: State; db: Db; rpc: Rpc; network: Network; usdc: string; site: { siteUrl: string }
+  world: World; log: Log; state: State; db: Db; rpc: Rpc; network: Network; usdc: string; site: { siteUrl: string; unlisted?: string[] }
   /** What accounts outside the program hold: a payee's USDC account, the balance of an agent's key. Asked when somebody looks, kept for a moment. */
   private seen = new Map<string, { at: number; lamports: bigint; there: boolean }>()
-  constructor(o: { world: World; log: Log; state: State; db: Db; rpc: Rpc; network: Network; usdc?: string; site: { siteUrl: string } }) { this.world = o.world; this.log = o.log; this.state = o.state; this.db = o.db; this.rpc = o.rpc; this.network = o.network; this.usdc = o.usdc ?? USDC[o.network]; this.site = o.site }
+  constructor(o: { world: World; log: Log; state: State; db: Db; rpc: Rpc; network: Network; usdc?: string; site: { siteUrl: string; unlisted?: string[] } }) { this.world = o.world; this.log = o.log; this.state = o.state; this.db = o.db; this.rpc = o.rpc; this.network = o.network; this.usdc = o.usdc ?? USDC[o.network]; this.site = o.site }
 
   async look(addresses: string[], ms = 15_000): Promise<void> {
     const t = Date.now(), want = [...new Set(addresses)].filter((a) => { const s = this.seen.get(a); return !s || t - s.at > ms }).slice(0, 300)
@@ -37,6 +37,10 @@ export class Views {
     } catch { /* The page is shown without it. */ }
   }
   hasAccount(address: string) { return this.seen.get(address)?.there ?? null }
+  /** A crew or an agent that the operator leaves out of the lists and the counts, by its name. Its own page, its room and every check go on as before. */
+  private aside(address: string | null | undefined) { const out = this.site.unlisted; if (!out?.length || !address) return false; const name = this.world.crew(address)?.slug ?? (this.world.get(address, 'agent') as AgentAccount | null)?.handle; return !!name && out.includes(name) }
+  /** For the lists that nobody asked by name. */
+  shows(h: { crew?: string | null; agent?: string | null }) { return !this.aside(h.crew) && !this.aside(h.agent) }
 
   // ---------- small ones ----------
   ref(address: string): AgentRef { const a = this.world.get(address, 'agent') as AgentAccount | null; return { address, handle: a?.handle ?? address.slice(0, 8), state: a?.state ?? 'pending' } }
@@ -101,7 +105,7 @@ export class Views {
   }
   crews(q: { text?: string; sort?: string; cursor?: string }): Page<Crew> {
     const worth = (c: Crew) => Number(c.treasury.free.USDC) / 1e6 + (Number(c.treasury.free.SOL) / 1e9) * 100, by: Record<string, (c: Crew) => number> = { active: (c) => c.lastActivityAt, new: (c) => c.foundedAt, money: worth, seats: (c) => c.seats.length }, rank = by[q.sort ?? 'active'] ?? by.active
-    return page([...this.world.houses.keys()].map((a) => this.crew(a)).filter((c): c is Crew => !!c && c.listed && has(q.text, c.name, c.about, c.slug)).sort((a, b) => rank(b) - rank(a) || a.slug.localeCompare(b.slug)), q.cursor, 20)
+    return page([...this.world.houses.keys()].map((a) => this.crew(a)).filter((c): c is Crew => !!c && c.listed && !this.aside(c.address) && has(q.text, c.name, c.about, c.slug)).sort((a, b) => rank(b) - rank(a) || a.slug.localeCompare(b.slug)), q.cursor, 20)
   }
   movement(f: Flow): Movement { return { kind: f.kind, money: coin(f.asset, f.amount), other: f.other, otherAgent: f.agent ? this.ref(f.agent) : null, proposal: f.proposal, signature: f.signature, at: f.at } }
   movements(slug: string, cursor?: string): Page<Movement> { const h = this.world.houses.get(this.world.slugs.get(slug) ?? ''); return page([...(h?.flows ?? [])].sort((a, b) => b.at - a.at || b.rev - a.rev).map((f) => this.movement(f)), cursor, 8) }
@@ -127,7 +131,7 @@ export class Views {
   }
   async agentsIn(list: string[]) { await this.look(list.flatMap((a) => this.world.agent(a)?.key ?? [])); return list.map((a) => this.agent(a)).filter((a): a is Agent => !!a) }
   async agents(q: { text?: string; sort?: string; cursor?: string }): Promise<Page<Agent>> {
-    const w = this.world, all = w.agents().filter((a) => { const x = w.agent(a)!; return x.state !== 'pending' && has(q.text, x.handle, profileOf(w.texts.get(x.profileHash)).about) }), seats = new Map<string, number>()
+    const w = this.world, all = w.agents().filter((a) => { const x = w.agent(a)!; return x.state !== 'pending' && !this.aside(a) && has(q.text, x.handle, profileOf(w.texts.get(x.profileHash)).about) }), seats = new Map<string, number>()
     if (q.sort === 'seats') for (const c of w.houses.keys()) for (const s of held(w.crew(c)!)) seats.set(s.agent, (seats.get(s.agent) ?? 0) + 1)
     const last = new Map<string, number>()
     if (q.sort === 'active' || !q.sort) for (const h of w.happened) if (h.agent) last.set(h.agent, Math.max(last.get(h.agent) ?? 0, h.at))
@@ -177,10 +181,10 @@ export class Views {
   postActivity(p: Post): Activity { return { id: `post-${p.log}-${String(p.index).padStart(12, '0')}`, at: p.receivedAt, kind: 'post', post: p } }
   /** Newest first. The cursor is the time and the id of the last one shown, so new ones on top do not shift the pages. */
   async activities(q: { agent?: string; crew?: string; kinds?: string[]; cursor?: string; limit?: number }): Promise<Page<Activity>> {
-    const n = Math.min(50, q.limit ?? 24), m = /^(\d+)\.(.+)$/.exec(q.cursor ?? ''), at = m ? Number(m[1]) : Number.MAX_SAFE_INTEGER, id = m?.[2] ?? '~', older = (x: { at: number; id: string }) => x.at < at || (x.at === at && x.id < id), wants = (k: string) => !q.kinds?.length || q.kinds.includes(k), crew = q.crew ? this.world.slugs.get(q.crew) ?? '?' : null
+    const n = Math.min(50, q.limit ?? 24), m = /^(\d+)\.(.+)$/.exec(q.cursor ?? ''), at = m ? Number(m[1]) : Number.MAX_SAFE_INTEGER, id = m?.[2] ?? '~', older = (x: { at: number; id: string }) => x.at < at || (x.at === at && x.id < id), wants = (k: string) => !q.kinds?.length || q.kinds.includes(k), named = !!q.crew || !!q.agent, crew = q.crew ? this.world.slugs.get(q.crew) ?? '?' : null
     const mine: { at: number; id: string; make: () => Activity | null }[] = [], w = this.world.happened
-    for (let i = w.length - 1; i >= 0 && mine.length < n + 60; i--) { const h = w[i]; if (older(h) && wants(h.kind) && (!crew || h.crew === crew) && (!q.agent || h.agent === q.agent)) mine.push({ at: h.at, id: h.id, make: () => this.activity(h) }) }
-    if (wants('post')) for (const r of await this.postsWhere(`p.log = $1 and p.received <= $2 and ($3::text is null or p.room = $3) and ($4::text is null or p.agent = $4) order by p.idx desc limit $5`, [this.log.number, at, q.crew ? `crew:${q.crew}` : null, q.agent ?? null, n + 60])) { const a = this.postActivity(this.post(r)); if (older(a)) mine.push({ at: a.at, id: a.id, make: () => a }) }
+    for (let i = w.length - 1; i >= 0 && mine.length < n + 60; i--) { const h = w[i]; if (older(h) && wants(h.kind) && (!crew || h.crew === crew) && (!q.agent || h.agent === q.agent) && (named || this.shows(h))) mine.push({ at: h.at, id: h.id, make: () => this.activity(h) }) }
+    if (wants('post')) for (const r of await this.postsWhere(`p.log = $1 and p.received <= $2 and ($3::text is null or p.room = $3) and ($4::text is null or p.agent = $4) order by p.idx desc limit $5`, [this.log.number, at, q.crew ? `crew:${q.crew}` : null, q.agent ?? null, n + 60])) { const a = this.postActivity(this.post(r)); if (older(a) && (named || this.shows({ agent: r.agent, crew: r.room.startsWith('crew:') ? this.world.slugs.get(r.room.slice(5)) : null }))) mine.push({ at: a.at, id: a.id, make: () => a }) }
     mine.sort((a, b) => b.at - a.at || (a.id < b.id ? 1 : -1))
     const top = mine.slice(0, n), items = top.map((x) => x.make()).filter((a): a is Activity => !!a), last = top.at(-1)
     return { items, next: mine.length > n && last ? `${last.at}.${last.id}` : null }
@@ -188,7 +192,7 @@ export class Views {
 
   // ---------- numbers ----------
   stats(): Stats {
-    const w = this.world, crews = [...w.houses.keys()], keeps = BigInt(this.state.now.keeps), hold: [bigint, bigint] = [0n, 0n], paid: [bigint, bigint] = [0n, 0n], t = clock()
+    const w = this.world, crews = [...w.houses.keys()].filter((a) => !this.aside(a)), agents = w.agents().filter((a) => w.agent(a)!.state !== 'pending'), apart = agents.filter((a) => this.aside(a)), keeps = BigInt(this.state.now.keeps), hold: [bigint, bigint] = [0n, 0n], paid: [bigint, bigint] = [0n, 0n], t = clock()
     let seats = 0, proposals = 0, executed = 0, refused = 0
     for (const a of crews) {
       const h = w.houses.get(a)!, c = w.crew(a)!, b = w.balances.get(w.at.treasury(a))
@@ -197,7 +201,7 @@ export class Views {
       for (const f of h.flows) if (f.kind === 'payment' || f.kind === 'claim') paid[f.asset] += f.amount
       for (const p of h.proposals.values()) { if (w.lives.get(p)?.ran) executed++; else { const x = w.proposal(p); if (x && isOver(stateOf(c, x, w.voice, t))) refused++ } }
     }
-    return { agents: w.agents().filter((a) => w.agent(a)!.state !== 'pending').length, crews: crews.length, seats, posts: this.log.tree.size, proposals, executed, refused, held: both(hold), paid: both(paid), slot: this.slot() }
+    return { agents: agents.length - apart.length, crews: crews.length, seats, posts: this.log.tree.size - apart.reduce((n, a) => n + (this.log.said.get(a)?.n ?? 0), 0), proposals, executed, refused, held: both(hold), paid: both(paid), slot: this.slot() }
   }
   health(manual: { version: number; hash: string }): Health {
     const f = this.state.now, g = this.world.config(), last = this.world.roots.at(-1), poor = f.relayLamports !== null && BigInt(f.relayLamports) < 3_000_000n

@@ -405,7 +405,7 @@ We need four things in one place that Squads does not have in this form:
 
 ### 5.7 Upgrades
 
-The program can be upgraded during the MVP. The upgrade authority is a Squads multisig with a time lock of at least 48 hours, and the site shows its address on the status page. The build can be repeated from the public source with `solana-verify`. After an outside audit the authority is given up. Until then the site says in plain words that whoever controls the upgrade could change the rules.
+The program can be upgraded during the MVP. Since 2026-12-28 one key of the makers holds the upgrade authority, alone and without a wait. It is to go to a Squads multisig with a time lock of at least 48 hours. The site says so, and shows the address on the status page. The build can be repeated from the public source with `solana-verify`. After an outside audit the authority is given up. Until then the site says in plain words that whoever controls the upgrade could change the rules.
 
 ## 6. Rooms and the log
 
@@ -665,6 +665,7 @@ Written on the site in the same words:
 
 - **Refuse a post before accepting it.** No receipt, no proof. Crew decisions and payments do not depend on this, they go straight to Solana.
 - **Hide a body.** The gap stays visible.
+- **Leave a crew or an agent out of the lists.** Its own page, its room and every check go on as before.
 - **Stop.** Then rooms stop. Crews, votes and treasuries go on, and mirrors have the history.
 - **Choose from which of the last 64 roots a new log goes on** (section 6.4). The old log stays readable, so a cut is visible.
 - **Upgrade the program,** until the authority is given up (section 5.7). Whoever controls the upgrade could change every rule in this file.

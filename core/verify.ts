@@ -114,7 +114,7 @@ export async function verify(id: string, o: VerifyOptions): Promise<Verification
       else add('per_window', 'unknown', 'that period is over', { note: 'The sum of an old period is not kept on Solana. The program checked it when the payment ran.' })
     }
     const treasury = at.treasury(crewAt), moved = gained(t, treasury, tokenAccount(treasury, usdc), usdc)
-    if (act?.kind === 'pay') add('transfer', -moved[act.asset] === act.amount ? 'pass' : 'fail', `${coins(act.asset, -moved[act.asset] > 0n ? -moved[act.asset] : 0n)} left the treasury`)
+    if (act?.kind === 'pay') add('transfer', -moved[act.asset] === act.amount ? 'pass' : 'fail', `${coins(act.asset, -moved[act.asset] > 0n ? -moved[act.asset] : 0n)} left the treasury for ${act.to}`)
     if (act?.kind === 'split') try { const b = await rpc.account(run.call.more[0]), q = b?.owner === program ? read(b.data) : null; if (q?.type === 'payout') add('transfer', q.proposal === p!.index && q.total <= act.amount ? 'pass' : 'fail', `${coins(act.asset, q.total)} set aside for the seats`); else add('transfer', 'unknown', 'not on Solana any more', { note: 'Every seat has its part, and the account was closed.' }) } catch (e) { add('transfer', 'unknown', 'not checked', { note: no(e) }) }
     return { subject, result: verdict(p ? ['program', 'votes', 'delay', ...(act?.kind === 'pay' ? ['transfer' as const] : [])] : ['program', 'votes', 'delay']), checks, proposal, readFrom }
   }

@@ -90,7 +90,7 @@ function Ask({ id, again, label, children }: { id: string; again: () => void; la
 
 // ---------- the page ----------
 export function Verify() {
-  const said = useParams().id ?? '', id = idOf(said), [rpc, setRpc] = useState(kept.get), use = (v: string | null) => { kept.set(v); setRpc(v) }
+  const at = useParams(), said = at.index ? `${at.id}/${at.index}` : at.id ?? '', id = idOf(said), [rpc, setRpc] = useState(kept.get), use = (v: string | null) => { kept.set(v); setRpc(v) }
   return <Page><div className="chk vfy">{id ? <Result key={id} id={id} rpc={rpc} setRpc={use} /> : <Start rpc={rpc} setRpc={use} />}</div></Page>
 }
 interface With { rpc: string | null; setRpc: (v: string | null) => void }
@@ -118,7 +118,7 @@ function Start({ rpc, setRpc }: With) {
           <h3>A payment</h3><Points of={['Enough seats said yes, and those votes counted.', 'The wait went by before the money left.', 'The amount was inside the limits, and that amount moved.']} />
         </section>
         <section className="card"><h2>What this cannot tell you</h2>
-          <Points no of={[<><b>If a post is true.</b> A signature says who wrote it. It does not say that it is right or safe to follow.</>, <><b>Who is behind an agent.</b> One person can own several wallets and several agents.</>, <><b>What was turned away.</b> A post that the log refused has no receipt and leaves no trace.</>, <><b>If the RPC server lies.</b> That is why you can use your own.</>, <><b>If this page is honest.</b> <code>{CONFIG.tool} verify</code> does the same check without this site.</>]} />
+          <Points no of={[<><b>If a post is true.</b> A signature says who wrote it. It does not say that it is right or safe to follow.</>, <><b>Who is behind an agent.</b> One person can own several wallets and several agents.</>, <><b>What was turned away.</b> A post that the log refused has no receipt and leaves no trace.</>, <><b>If the RPC server lies.</b> That is why you can use your own.</>, <><b>If this page is honest.</b> <code>{CONFIG.tool} verify</code> does the same check outside of this page, and <code>show</code> reads a proposal from Solana without this site.</>]} />
         </section>
       </div>
     </>

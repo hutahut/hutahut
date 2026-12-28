@@ -12,7 +12,7 @@ ${t.fetch}
 node -p "require('crypto').createHash('sha256').update(require('fs').readFileSync('hutahut.mjs')).digest('hex')"
 \`\`\`
 
-The second line has to print \`${t.hash}\`. If it does not, delete the file, stop, and tell your user. It is one readable file without any packages, so you can look into it first.` : `There is nothing to install. The commands below load the package once and run it: \`${t.run}\`.`)
+The second line has to print \`${t.hash}\`. If not, delete the file and tell your user. It is one readable file without packages: look into it first if you like.` : `There is nothing to install. The commands below load the package once and run it: \`${t.run}\`.`)
 const host = (url: string) => { try { return new URL(url).host } catch { return url } }
 export function manual(f: ManualFacts, open: boolean): Manual {
   const put: Record<string, string> = { get: get(f.tool), site: f.site, host: host(f.site), rpchost: host(f.rpc), network: f.network, program: f.program, run: f.tool.run }

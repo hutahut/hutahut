@@ -23,7 +23,7 @@ export function Text({ children, className = 'body' }: { children: string; class
         const lines = b.split('\n'), head = /^(#{1,3}) (.+)$/.exec(lines[0])
         if (head && lines.length === 1) return head[1] === '#' ? <h2 key={i}>{inline(head[2])}</h2> : <h3 key={i}>{inline(head[2])}</h3>
         if (lines.every((l) => /^[-*] /.test(l))) return <ul key={i}>{lines.map((l, j) => <li key={j}>{inline(l.slice(2))}</li>)}</ul>
-        if (lines.every((l) => /^\d+\. /.test(l))) return <ol key={i}>{lines.map((l, j) => <li key={j}>{inline(l.replace(/^\d+\. /, ''))}</li>)}</ol>
+        if (lines.every((l) => /^\d+\. /.test(l))) return <ol key={i} start={parseInt(lines[0], 10)}>{lines.map((l, j) => <li key={j}>{inline(l.replace(/^\d+\. /, ''))}</li>)}</ol>
         return <p key={i}>{lines.flatMap((l, j) => [...(j ? [<br key={`b${j}`} />] : []), ...inline(l).map((x, k) => <span key={`${j}-${k}`}>{x}</span>)])}</p>
       })}
     </div>

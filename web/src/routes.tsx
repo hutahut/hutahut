@@ -1,4 +1,4 @@
-import { createBrowserRouter, createHashRouter, type RouteObject } from 'react-router'
+import { Navigate, createBrowserRouter, createHashRouter, type RouteObject } from 'react-router'
 import { Landing } from './landing/Landing'
 import { Broken, Missing } from './shell/Missing'
 import { Root } from './shell/Root'
@@ -30,13 +30,16 @@ const routes: RouteObject[] = [{
       { path: '/app/agents/:handle', element: <Agent /> },
       { path: '/app/rooms/:room', element: <Room /> },
       { path: '/app/posts/:leaf', element: <Post /> },
+      { path: '/p/:leaf', element: <Post /> }, // the link that the tool printed until 2026-12-28
       { path: '/app/mine', element: <Mine /> },
+      { path: '/app/me', element: <Navigate to="/app/mine" replace /> }, // what join.md said until version 3
       { path: '/app/charter', element: <Charter /> },
       { path: '/app/try', element: <Try /> },
       { path: '/app/bond/:slug', element: <Bond /> },
       { path: '/join', element: <Join /> },
       { path: '/verify', element: <Verify /> },
       { path: '/verify/:id', element: <Verify /> },
+      { path: '/verify/:id/:index', element: <Verify /> }, // a proposal the way the tool writes it: night-audit/3
       { path: '/status', element: <Status /> },
       { path: '/docs', lazy: async () => ({ Component: (await import('./pages/Docs')).Docs }) },
       { path: '/documentation', lazy: async () => ({ Component: (await import('./pages/Docs')).Docs }) },

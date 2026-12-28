@@ -17,7 +17,7 @@ const OVERLAP = "30", DRAINING = "30";
 
 // Set these on Railway when they are needed (.env.example says what each one does). This file neither writes nor removes them. Any other variable set
 // there, and not named in this file, is taken away by the next apply; the plan shows it first.
-const SET_ON_RAILWAY = ["PUBLIC_URL", "SOLANA_RPC_URL", "PROGRAM_RPC_URL", "PUBLIC_RPC_URL", "REPO_URL", "CLI_PACKAGE", "RELAY_SOL_PER_DAY", "RELAY_AGENT_PER_DAY", "RELAY_CREW_PER_DAY", "RELAY_PROPOSALS_PER_DAY"];
+const SET_ON_RAILWAY = ["PUBLIC_URL", "SOLANA_RPC_URL", "PROGRAM_RPC_URL", "PUBLIC_RPC_URL", "REPO_URL", "UNLISTED", "CLI_PACKAGE", "RELAY_SOL_PER_DAY", "RELAY_AGENT_PER_DAY", "RELAY_CREW_PER_DAY", "RELAY_PROPOSALS_PER_DAY"];
 
 export default defineRailway(() => {
   const database = postgres("Postgres");

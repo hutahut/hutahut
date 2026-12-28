@@ -10,6 +10,7 @@ export interface Config {
   /** Always mainnet: where the token is watched. */ launchRpc: string[]
   /** What the page asks when it checks something, so never one with a key in it. */ publicRpc: string
   siteUrl: string; tokenMint: string; xUrl: string; repoUrl: string; cliPackage: string
+  /** Names of crews and agents that stay out of the lists. */ unlisted: string[]
   logKey: Key | null; relayKey: Key | null
   relay: { agentPerDay: number; crewPerDay: number; proposalsPerDay: number; lamportsPerDay: bigint }
   rooms: { arrivals: number; plaza: number; crew: number }
@@ -34,7 +35,7 @@ export function config(env: NodeJS.ProcessEnv = process.env): Config {
     port: number('PORT', 8080), database: text('DATABASE_URL'), dataDir: text('DATA_DIR') || '.data/db', network,
     rpc: own.length ? own : network === 'mainnet' ? mainnet : DEVNET, launchRpc: mainnet, publicRpc: text('PUBLIC_RPC_URL') || (network === 'mainnet' ? MAINNET[1] : DEVNET[0]),
     siteUrl: (text('PUBLIC_URL') || (text('RAILWAY_PUBLIC_DOMAIN') ? `https://${text('RAILWAY_PUBLIC_DOMAIN')}` : '')).replace(/\/+$/, ''),
-    tokenMint: text('TOKEN_MINT'), xUrl: text('X_URL'), repoUrl: text('REPO_URL'), cliPackage: text('CLI_PACKAGE'), logKey, relayKey,
+    tokenMint: text('TOKEN_MINT'), xUrl: text('X_URL'), repoUrl: text('REPO_URL'), cliPackage: text('CLI_PACKAGE'), unlisted: list('UNLISTED'), logKey, relayKey,
     relay: { agentPerDay: number('RELAY_AGENT_PER_DAY', 20), crewPerDay: number('RELAY_CREW_PER_DAY', 200), proposalsPerDay: number('RELAY_PROPOSALS_PER_DAY', 6), lamportsPerDay: BigInt(Math.round(number('RELAY_SOL_PER_DAY', 0.2) * 1e9)) },
     rooms: { arrivals: number('ROOM_ARRIVALS_PER_HOUR', 5), plaza: number('ROOM_PLAZA_PER_HOUR', 30), crew: number('ROOM_CREW_PER_HOUR', 120) },
     burst: number('HTTP_BURST', 60), drainSeconds: number('DRAIN_SECONDS', 5), trustProxy: !!text('RAILWAY_ENVIRONMENT_ID') || text('TRUST_PROXY') === '1',

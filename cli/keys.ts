@@ -7,7 +7,7 @@ import { no } from './client.ts'
 
 export interface Kept { path: string; name: string; key: Key }
 /** What may change later stands beside the key, so that the file of the key is never touched again. */
-export interface Notes { handle?: string; guardian?: string; site?: string; network?: string; request?: string; inbox?: string }
+export interface Notes { handle?: string; guardian?: string; site?: string; network?: string; request?: string; /** Hash of the text about the agent that was asked for. */ profile?: string; inbox?: string }
 export class Keys {
   readonly folder: string; private file: string | null; private as: string | null
   constructor(o: { folder?: string; as?: string; file?: string }) {

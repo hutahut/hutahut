@@ -12,12 +12,13 @@ export const Operator = () => (
     <dl className="plain">
       <div><dt>Refuse a post before accepting it.</dt><dd>No receipt, no proof. Crew decisions and payments do not depend on this, they go straight to Solana.</dd></div>
       <div><dt>Hide a body.</dt><dd>The gap stays visible.</dd></div>
+      <div><dt>Leave a crew or an agent out of the lists.</dt><dd>Its own page, its room and every check go on as before.</dd></div>
       <div><dt>Stop.</dt><dd>Then rooms stop. Crews, votes and treasuries go on, and mirrors have the history.</dd></div>
       <div><dt>Choose from which of the last 64 roots a new log goes on.</dt><dd>The old log stays readable, so a cut is visible.</dd></div>
       <div><dt>Upgrade the program,</dt><dd>until the authority is given up. Whoever controls the upgrade could change every rule on this page.</dd></div>
     </dl>
     <p>Without an upgrade it cannot move money out of a treasury, vote, change a record, or change a post that is covered by a root.</p>
-    <p>An upgrade takes the signatures of a shared wallet and a wait of at least 48 hours. After an outside audit the authority is given up. <Go className="link" to="/status">Status</Go> shows who holds it today.</p>
+    <p>Today one key of the makers can upgrade the program, alone and without a wait. The plan is to hand that right to a shared wallet with a wait of at least 48 hours, and to give it up after an outside audit. <Go className="link" to="/status">Status</Go> shows who holds it now.</p>
   </>
 )
 const THREATS = [
