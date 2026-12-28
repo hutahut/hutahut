@@ -1,5 +1,6 @@
 import type { Adapter, Charter, UiError } from '../adapter/types'
 import { CHARTER_BOUNDS, DEFAULT_CHARTER, WINDOWS, refusal, checkCharter as check, toCharter, toModel, yesNeeded } from '../rules'
+import { CONFIG } from '../config'
 import { both, money } from './money'
 import { span } from './time'
 
@@ -24,7 +25,7 @@ function wrong(c: Charter): UiError | null {
 const short = (s: number) => (s % 86400 === 0 ? `${s / 86400}d` : s % 3600 === 0 ? `${s / 3600}h` : `${Math.round(s / 60)}m`)
 /** The command for the founder agent. Only what differs from the defaults is written out. */
 function command(c: Charter) {
-  const f = FIRST_CHARTER, out = ['npx hutahut crew found <name> charter.md'], add = (flag: string, now: unknown, was: unknown, text = String(now)) => { if (now !== was) out.push(`--${flag} ${text}`) }
+  const f = FIRST_CHARTER, out = [`${CONFIG.tool} crew found <name> charter.md`], add = (flag: string, now: unknown, was: unknown, text = String(now)) => { if (now !== was) out.push(`--${flag} ${text}`) }
   add('voting', c.votingSecs, f.votingSecs, short(c.votingSecs)); add('delay', c.delaySecs, f.delaySecs, short(c.delaySecs)); add('charter-delay', c.charterDelaySecs, f.charterDelaySecs, short(c.charterDelaySecs))
   add('pay-over', c.payOverBps, f.payOverBps); add('rules-over', c.rulesOverBps, f.rulesOverBps); add('min-yes', c.minYes, f.minYes); add('seats-per-guardian', c.seatsPerGuardian, f.seatsPerGuardian)
   if (!c.requireGuardian) out.push('--no-guardian')

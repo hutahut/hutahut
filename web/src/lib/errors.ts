@@ -1,4 +1,4 @@
-import type { ErrorCode, UiError } from '../adapter/types'
+import type { ErrorCode, UiError } from '../adapter/types.ts'
 
 /** The words for every code, from docs/INTERFACE.md, section 6. Codes without words of their own are shown by name. */
 const TEXT: Partial<Record<ErrorCode, string>> = {

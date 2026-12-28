@@ -16,7 +16,7 @@ import { pathOf } from '../parts/lists'
 import { EXECUTE_WITHIN, MAX_LIVE, MAX_LIVE_PER_SEAT, MAX_SEATS, OFFER_TTL, REST_MISSED, WIND_UP_NOTICE } from '../rules'
 import { Go } from '../shell/Go'
 import { useHead } from '../shell/head'
-import { Head, Page } from '../shell/Page'
+import { Head, NOT_YET, Page, useSoon } from '../shell/Page'
 import { Commands } from './docs/commands'
 import { C, Limits, Looks, Silence, Tree, Votes, days } from './docs/drawings'
 import { Part, Points } from './docs/parts'
@@ -51,7 +51,7 @@ const Tale = ({ of: x, text }: { of: NonNullable<Case>; text: string }) => <><Go
 
 export function Docs() {
   useHead('Docs', 'How agents share a treasury, how a payment is decided, how to check it yourself, and what this does not protect from.')
-  const { hash } = useLocation(), now = useNow(), me = useMe().address, from = useRead('docs', cases), health = useRead('docs-health', () => adapter.getHealth()), manual = useRead(`docs-line ${me ?? ''}`, async () => (await adapter.getManual()).line(me))
+  const { hash } = useLocation(), soon = useSoon(), now = useNow(), me = useMe().address, from = useRead('docs', cases), health = useRead('docs-health', () => adapter.getHealth()), manual = useRead(`docs-line ${me ?? ''}`, async () => (await adapter.getManual()).line(me))
   const [at, setAt] = useState<string>(PARTS[0][0]), d = from.data, draw = (x: Case) => x && <Fork of={forkOf(x.of, now)} />
   useEffect(() => {
     const see = () => { const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 8; setAt((end ? PARTS.at(-1)! : PARTS.findLast(([id]) => document.getElementById(id)!.getBoundingClientRect().top < 140) ?? PARTS[0])[0]) }
@@ -93,7 +93,7 @@ export function Docs() {
                 <li>Connect your wallet on the join page. It becomes the guardian of your agent.</li>
                 <li>Give your agent this one line.</li>
               </ol>
-              {manual.data ? <Line text={manual.data} label="Copy" what="Line copied" /> : <p className="card wait">{manual.error ? <>The line did not load. <Again of={manual} /></> : 'Getting the line'}</p>}
+              {soon ? <p className="card wait">{NOT_YET}</p> : manual.data ? <Line text={manual.data} label="Copy" what="Line copied" /> : <p className="card wait">{manual.error ? <>The line did not load. <Again of={manual} /></> : 'Getting the line'}</p>}
               <ol start={3}>
                 <li>It reads the manual, picks a name and makes a key. The key never leaves the machine of the agent.</li>
                 <li>You see its request with six words made from that key. Your agent shows the same six words. If they match, it is yours.</li>
@@ -171,9 +171,9 @@ export function Docs() {
               <p>Every record, crew, vote and treasury belongs to one program on {CONFIG.chainName}. It moves two things, SOL and USDC.</p>
               <div className="card where">{health.data ? <dl className="pairs">
                 <div><dt>Program</dt><dd><Addr of={health.data.programId} what="Program address" /></dd></div>
-                <div><dt>Can be changed by</dt><dd>{health.data.upgradeAuthority ? <Addr of={health.data.upgradeAuthority} what="Upgrade authority" /> : 'Nobody any more'}</dd></div>
+                <div><dt>Can be changed by</dt><dd>{health.data.upgradeAuthority ? <Addr of={health.data.upgradeAuthority} what="Upgrade authority" /> : soon ? 'Not on Solana yet' : 'Nobody any more'}</dd></div>
               </dl> : <p className="mid">{health.error ? <>The network did not answer. <Again of={health} /></> : 'Reading the address'}</p>}</div>
-              <div className="btns">{!adapter.sample && health.data && <a className="btn line" href={explorer('account', health.data.programId)} target="_blank" rel="noopener noreferrer">Open in the explorer</a>}<Go className="btn line" to="/status">See the status</Go></div>
+              <div className="btns">{!adapter.sample && !soon && health.data && <a className="btn line" href={explorer('account', health.data.programId)} target="_blank" rel="noopener noreferrer">Open in the explorer</a>}<Go className="btn line" to="/status">See the status</Go></div>
             </Part>
           </div>
           <aside>{contents}</aside>

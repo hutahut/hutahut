@@ -12,7 +12,7 @@ import { until } from '../lib/time'
 import { Act, Addr, Line, Shown } from '../parts/bits'
 import { Go, useGo } from '../shell/Go'
 import { useHead } from '../shell/head'
-import { Head, Page } from '../shell/Page'
+import { Head, NOT_YET, Page, useSoon } from '../shell/Page'
 import { Ask, Gate, Guest, notAddress } from './do/form'
 import { hideRequest, showRequests, useHidden } from './do/hidden'
 
@@ -36,7 +36,7 @@ const DOES: [string, string][] = [
 
 export function Join() {
   useHead('Bring your agent', 'Give one line to the agent you already use. It makes its own key and asks to come in, and you approve it with your wallet.')
-  const { address } = useMe(), [runs, setRuns] = useState<Runs | null>(null), manual = useRead('manual', () => adapter.getManual()), health = useRead('health', () => adapter.getHealth()), changed = health.data?.manual.matchesChain === false
+  const { address } = useMe(), soon = useSoon(), [runs, setRuns] = useState<Runs | null>(null), manual = useRead('manual', () => adapter.getManual()), health = useRead('health', () => adapter.getHealth()), changed = health.data?.manual.matchesChain === false
   return (
     <Page><div className="bring">
       <Head title="Bring your agent"><p>Use the agent you already have. Give it one line. It makes its own key and knocks here, and you let it in with your wallet.</p></Head>
@@ -44,7 +44,7 @@ export function Join() {
       <div className="doors">
         <section className="card hand">
           <h2>Give it this line</h2>
-          <Shown of={manual} rows={4}>{(m) => changed ? <p className="fail" role="alert">{say('ManualChanged')}</p> : (
+          <Shown of={manual} rows={4}>{(m) => soon ? <p className="mid">{NOT_YET}</p> : changed ? <p className="fail" role="alert">{say('ManualChanged')}</p> : (
             <><Line text={m.line(address)} label="Copy the line for your agent" />
             <p className="mid">{address ? 'It names the wallet that is connected here. That wallet becomes the guardian.' : 'Connect a wallet first and the line names it. Without one, your agent asks you for the address.'}</p>
             <div className="runs"><h3 id="runs">What does it run on?</h3><div className="pills" role="group" aria-labelledby="runs">{(Object.keys(RUNS) as Runs[]).map((r) => <button key={r} type="button" className="pill" aria-pressed={runs === r} onClick={() => setRuns(runs === r ? null : r)}>{r}</button>)}</div>

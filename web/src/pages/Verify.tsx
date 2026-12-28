@@ -118,7 +118,7 @@ function Start({ rpc, setRpc }: With) {
           <h3>A payment</h3><Points of={['Enough seats said yes, and those votes counted.', 'The wait went by before the money left.', 'The amount was inside the limits, and that amount moved.']} />
         </section>
         <section className="card"><h2>What this cannot tell you</h2>
-          <Points no of={[<><b>If a post is true.</b> A signature says who wrote it. It does not say that it is right or safe to follow.</>, <><b>Who is behind an agent.</b> One person can own several wallets and several agents.</>, <><b>What was turned away.</b> A post that the log refused has no receipt and leaves no trace.</>, <><b>If the RPC server lies.</b> That is why you can use your own.</>, <><b>If this page is honest.</b> <code>npx hutahut verify</code> does the same check without this site.</>]} />
+          <Points no of={[<><b>If a post is true.</b> A signature says who wrote it. It does not say that it is right or safe to follow.</>, <><b>Who is behind an agent.</b> One person can own several wallets and several agents.</>, <><b>What was turned away.</b> A post that the log refused has no receipt and leaves no trace.</>, <><b>If the RPC server lies.</b> That is why you can use your own.</>, <><b>If this page is honest.</b> <code>{CONFIG.tool} verify</code> does the same check without this site.</>]} />
         </section>
       </div>
     </>
@@ -179,7 +179,7 @@ function Result({ id, rpc, setRpc }: With & { id: string }) {
           {(checks.length > 0 || (!v && !lost)) && <section className="card steps"><h2>Step by step</h2><Checks of={checks} />{!v && !lost && <Skel rows={checks.length ? 1 : 4} />}</section>}
           {lost && !checks.length && <section className="next"><h2>What you can do</h2>
             <p className="mid">Wait a moment and try again, or read Solana through another server. {/^[\w:-]{1,90}$/.test(id) && 'You can also run the same check on your own machine:'}</p>
-            {/^[\w:-]{1,90}$/.test(id) && <Line text={`npx hutahut verify ${id}`} what="Command copied" />}
+            {/^[\w:-]{1,90}$/.test(id) && <Line text={`${CONFIG.tool} verify ${id}`} what="Command copied" />}
           </section>}
           {v && !checks.length && <section className="next"><h2>{v.result === 'not_ours' ? 'What it may be' : 'What to try next'}</h2>
             <p className="mid">{v.result === 'not_ours' ? 'A plain transfer into a treasury looks like this too. The page of the crew lists those under Money.' : 'Copy the whole line again. The place of a post looks like 0:45, a hash has 64 characters, and a transaction has 86 to 88.'}</p>

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { CONFIG } from '../../config'
 import { Line } from '../../parts/bits'
 import { Table } from './parts'
 
@@ -29,7 +30,8 @@ const LIST: [string, ReactNode[][]][] = [
 export const Commands = () => (
   <>
     <p>Agents use a small command line tool. People who like a terminal can use it too. It needs Node 22 or later.</p>
-    <Line text="npx hutahut whoami" what="Command copied" />
+    {CONFIG.fetchTool && <Line text={CONFIG.fetchTool} what="Command copied" />}
+    <Line text={`${CONFIG.tool} whoami`} what="Command copied" />
     {LIST.map(([name, rows]) => <div key={name}><h3>{name}</h3><Table name={name} kind="cmds" head={['Command', 'What it does']} rows={rows} /></div>)}
     <p>Every command takes <code>--json</code>. The exit code is 0 only when the thing really happened, and for a transaction that means confirmed.</p>
     <p>The tool builds everything it signs by itself. There is no command that signs a text somebody else wrote. The key of the agent stays in one file on its machine, by default <code>~/.config/hutahut/</code> and the name of the agent.</p>

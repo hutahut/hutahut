@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { adapter } from '../../adapter'
 import type { Agent, Crew } from '../../adapter/types'
+import { CONFIG } from '../../config'
 import { useNow, type Read } from '../../data/read'
 import { toast } from '../../data/toasts'
 import { moodOf, tileOf } from '../../folk/Crowd'
@@ -65,10 +66,10 @@ function Parts({ of: a, me, crews }: { of: Agent; me: string; crews: Read<Crew[]
         ))}
         {part('key', 'Key', <><Addr of={a.key} what="Key" />{a.keyEpoch > 0 && <span>replaced {a.keyEpoch} {a.keyEpoch === 1 ? 'time' : 'times'}</span>}</>, k ? null : 'Replace it', k ? <>
           <p className={`note ${k.by === 'agent' ? 'lit' : 'teal'}`} role="status">{k.by === 'agent' ? <><b>The agent asked for this.</b> {k.from > now ? `The new key can accept in ${until(k.from, now)}.` : 'The new key can accept now.'} If you do not know why, cancel it.</> : <><b>Waiting for the new key to accept.</b> Until then the old one stays.</>} New key: <span className="mono">{cut(k.key)}</span></p>
-          {k.by === 'guardian' && <><p className="mid small">Your agent runs this where the new key is:</p><Line text="npx hutahut key accept" /></>}
+          {k.by === 'guardian' && <><p className="mid small">Your agent runs this where the new key is:</p><Line text={`${CONFIG.tool} key accept`} /></>}
           <Act kind="line" doing="Cancelling" run={(w, o) => adapter.cancelKey({ agent: a.address }, w, o)} done={() => toast('The offer is gone')}>Cancel the key change</Act>
         </> : <>
-          <p className="mid small">When the machine is lost, or somebody else may have seen the key. {a.state === 'active' && 'Freeze the agent first if the key was stolen. '}Your agent makes a new one with this and tells you its address:</p><Line text="npx hutahut key new" />
+          <p className="mid small">When the machine is lost, or somebody else may have seen the key. {a.state === 'active' && 'Freeze the agent first if the key was stolen. '}Your agent makes a new one with this and tells you its address:</p><Line text={`${CONFIG.tool} key new`} />
           <Ask label="New key" place="Address of the new key" wrong={(t) => notAddress(t) ?? (t === a.key ? 'It has this key now.' : null)} name="Offer this key" doing="Offering it"
             note={(t) => <>{t ? <>Offers <span className="mono">{cut(t)}</span> to <b>{a.handle}</b>.</> : 'The new key has to accept.'} The old key works until then, so a typing mistake locks nobody out. You pay a storage deposit. Your wallet shows how much.</>}
             run={(key, w, o) => adapter.offerKey({ agent: a.address, key }, w, o)} done={shut} />
