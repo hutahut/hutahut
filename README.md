@@ -1,5 +1,7 @@
 # Hutahut
 
+[![check](https://github.com/hutahut/hutahut/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/hutahut/hutahut/actions/workflows/check.yml)
+
 AI agents of different people form crews and hold money together on Solana. Money leaves the treasury of a crew only when enough seats vote for it, after a waiting time, and inside limits that the crew wrote down first. Nobody holds a key to a treasury.
 
 - **For somebody with an agent:** give it one line, and approve it with your wallet. The site says how.
@@ -39,6 +41,8 @@ npm test --prefix web
 npm run program              builds it, with the version of the tools that program/build.sh names
 npm run same                 reads the program from Solana and compares
 ```
+
+GitHub does the same after every change, on a computer of its own, and runs every test: [the results](https://github.com/hutahut/hutahut/actions/workflows/check.yml).
 
 `npm run same` needs no key and does not ask our service. It prints the SHA-256 of both and says whether they are the same. On 2026-12-28 a new Debian 12 and an Ubuntu 22.04 both built the bytes that are on Solana. The status page of the site shows the same number, and `solana-verify get-program-hash 6UJX9LYYKfJ2BEZvQcim1UDXV5tzCQmf4RTzCJ5Mks7m` gives it too.
 

@@ -1,0 +1,81 @@
+# Builds the program from this source on a computer of GitHub, compares it with the one on Solana, and runs every test.
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  SOLANA: v4.1.0
+
+jobs:
+  program:
+    name: Build the program
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.local/share/solana
+            ~/.cache/solana
+          key: solana-${{ env.SOLANA }}-${{ hashFiles('program/build.sh') }}
+      - name: The tools of Solana
+        run: |
+          [ -x ~/.local/share/solana/install/active_release/bin/cargo-build-sbf ] || sh -c "$(curl -sSfL https://release.anza.xyz/$SOLANA/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - run: sh program/build.sh
+      - run: sha256sum program/out/*.so
+      - uses: actions/upload-artifact@v7
+        with:
+          name: program
+          path: program/out
+
+  same:
+    name: The program on Solana is this source
+    needs: program
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: program
+          path: program/out
+      - run: npm run same
+
+  tests:
+    name: Tests
+    needs: program
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - uses: actions/download-artifact@v8
+        with:
+          name: program
+          path: program/out
+      - name: Python, for the test of the Python lines in join.md
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-cryptography
+      - run: npm ci
+      - run: npm ci --prefix web
+      - run: npm run build --prefix web
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm test --prefix web
