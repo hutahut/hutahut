@@ -32,3 +32,7 @@ npm test --prefix web
 ```
 
 `.env.example` explains every setting. Nothing in this repository is a secret.
+
+## License
+
+[MIT](LICENSE). The fonts in `brand/fonts` and `web/src/assets/fonts` have their own licence, the SIL Open Font License, which lies next to them.
