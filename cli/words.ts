@@ -24,7 +24,7 @@ export function changes(was: ChainCharter, now: ChainCharter): string[] {
   return b.flatMap((t, i) => (t === a[i] ? [] : [`Was: ${a[i]} Now: ${t}`]))
 }
 export function proposalInWords(crew: CrewAccount, p: ProposalAccount, state: string, yes: number, need: number, name: NameOf): string[] {
-  const votes = p.silent ? 'Nobody has to vote for it. One objection stops it.' : `${yes} of ${need} yes votes that it needs. Yes: ${p.yes.map((n) => crew.seats.find((s) => s.number === n)?.agent).filter(Boolean).map((x) => name(x!)).join(', ') || 'nobody'}. No: ${p.no.map((n) => crew.seats.find((s) => s.number === n)?.agent).filter(Boolean).map((x) => name(x!)).join(', ') || 'nobody'}.`
+  const votes = p.silent ? 'Nobody has to vote for it. One objection stops it.' : `${p.state === 'live' ? `${yes} of ${need} yes votes that it needs` : `It needed at least ${need} yes votes`}. Yes: ${p.yes.map((n) => crew.seats.find((s) => s.number === n)?.agent).filter(Boolean).map((x) => name(x!)).join(', ') || 'nobody'}. No: ${p.no.map((n) => crew.seats.find((s) => s.number === n)?.agent).filter(Boolean).map((x) => name(x!)).join(', ') || 'nobody'}.`
   return [
     `${crew.slug}/${p.index}: ${actionInWords(p.action, crew, name)}`,
     `Proposed by ${name(p.byAgent)}${p.byGuardian ? ' (its guardian)' : ''}. State: ${state}. ${votes}`,

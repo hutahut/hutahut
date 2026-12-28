@@ -142,6 +142,7 @@ test('a freeze voids votes at once, and a new key takes over with drop and accep
   await b.tool(`vote ${p} yes`)
   await st.wallet(b.guardian, st.c.simple('freeze', { guardian: b.guardian.address, agent: b.address }))
   assert.equal(j(await a.tool(`show ${p}`)).yes, 0)
+  const paid = j(await a.tool('show night-audit/0')); assert.deepEqual([paid.state, paid.yes, paid.need], ['executed', 2, 2], 'what happened later does not change a vote that is over')
   assert.equal(await code(b.tool(`vote ${p} yes`)), 'AgentNotActive')
   await until('the room to refuse it', async () => (await code(b.tool('post plaza -', 'still here'))) === 'AgentFrozen', 5000)
   const n = st.machine('bob-again'), fresh = j(await n.tool('key new --handle bob-new')), stranger = st.person()

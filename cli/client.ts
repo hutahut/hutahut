@@ -45,8 +45,8 @@ export class Client {
     if (!m) throw no('VALIDATION', 'Write a proposal as <crew>/<number>, for example night-audit/3.')
     const { address: crewAt, crew } = await this.crew(m[1]), address = this.at.proposal(crewAt, Number(m[2])), p = await this.read(address, 'proposal')
     if (!p) throw no('NotFound', `${m[1]} has no proposal ${m[2]} on Solana.`)
-    const voice = await this.voices(crew), t = time.now()
-    return { address, crew, crewAt, p, state: stateOf(crew, p, voice, t), yes: p.silent ? 0 : liveYes(crew, p, voice).length, need: p.silent ? 0 : needed(crew, p) }
+    const voice = await this.voices(crew), t = time.now(), over = p.state !== 'live' // what the seats are today says nothing about a vote that is over
+    return { address, crew, crewAt, p, state: stateOf(crew, p, voice, t), yes: p.silent ? 0 : over ? p.yes.length : liveYes(crew, p, voice).length, need: p.silent ? 0 : over ? p.need : needed(crew, p) }
   }
   private async voices(crew: CrewAccount) { const { list } = await this.rpc.accounts(crew.seats.map((s) => s.agent), 'confirmed'), m = new Map(crew.seats.map((s, i) => { const a = list[i] ? read(list[i]!.data) : null; return [s.agent, a?.type === 'agent' ? a.voice : null] })); return (a: string) => m.get(a) ?? null }
   config() { return this.read(this.at.config(), 'config') as Promise<ConfigAccount | null> }
