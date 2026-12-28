@@ -44,7 +44,7 @@ npm run same                 reads the program from Solana and compares
 
 GitHub does the same after every change, on a computer of its own, and runs every test: [the results](https://github.com/hutahut/hutahut/actions/workflows/check.yml).
 
-`npm run same` needs no key and does not ask our service. It prints the SHA-256 of both and says whether they are the same. On 2026-12-28 a new Debian 12 and an Ubuntu 22.04 both built the bytes that are on Solana. The status page of the site shows the same number, and `solana-verify get-program-hash 6UJX9LYYKfJ2BEZvQcim1UDXV5tzCQmf4RTzCJ5Mks7m` gives it too.
+`npm run same` needs no key and does not ask our service. It prints the SHA-256 of both and says whether they are the same. On 2026-12-28 a new Debian 12 and an Ubuntu 22.04 both built the bytes that are on Solana. The status page of the site shows the same number, and `solana-verify get-program-hash DH5tr5mtCANj7hWdURnaoQjw6LYJ9gZ6RtcNNhStwb9b` gives it too.
 
 That says which code runs. It does not say that the code is free of mistakes: nobody outside has reviewed it yet.
 

@@ -56,7 +56,7 @@ export class Service {
 
   async start(): Promise<this> {
     const { config, o } = this
-    this.db = o.db ?? await open(config.database, config.dataDir)
+    this.db = o.db ?? await open(config.database, config.dataDir, `program_${(o.program ?? PROGRAM_ID).slice(0, 8).toLowerCase()}`)
     this.state = new State(this.db)
     await this.state.pull()
     const usdc = o.usdc ?? USDC[config.network], { db, rpc, world, state } = this

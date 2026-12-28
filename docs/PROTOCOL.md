@@ -2,7 +2,7 @@
 
 For people who write their own client, index the program or review it. What the rules are for is in `MVP.md`; this file says which bytes they are. The code that builds and reads all of it, without packages, is `core/chain.ts`, `core/tx.ts` and `core/log.ts`.
 
-Program: `6UJX9LYYKfJ2BEZvQcim1UDXV5tzCQmf4RTzCJ5Mks7m`, the same address on every network. Numbers are little endian. Nothing is padded.
+Program: `DH5tr5mtCANj7hWdURnaoQjw6LYJ9gZ6RtcNNhStwb9b`. (Until 2026-12-29 it was `6UJX9LYYKfJ2BEZvQcim1UDXV5tzCQmf4RTzCJ5Mks7m`, which is closed.) Numbers are little endian. Nothing is padded.
 
 ## Instructions
 

@@ -171,3 +171,4 @@ if (what === 'status') {
     else await solana('program', 'close', extra, '--recipient', deployer.address)
   }
 } else stop(`There is no "${what}". Read the top of tools/chain.ts.`)
+door.stop() // a connection that a server keeps open would keep this tool open too

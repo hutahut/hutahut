@@ -40,7 +40,8 @@ create table if not exists alarms (code text primary key, since bigint not null,
 create table if not exists files (path text primary key, type text not null, body bytea not null, seen bigint not null);
 `
 
-export async function open(url: string, dir: string): Promise<Db> {
+/** `space`: everything that was read belongs to one program, so each program has tables of its own. What an earlier one left stays where it is. */
+export async function open(url: string, dir: string, space = 'public'): Promise<Db> {
   const heard: ((channel: string, text: string) => void)[] = [], CHANNEL = 'hutahut', said = (payload: string) => { const at = payload.indexOf(' '); for (const f of heard) f(at < 0 ? payload : payload.slice(0, at), at < 0 ? '' : payload.slice(at + 1)) }
   const telling = (s: Sql, channel: string, text = '') => s.q('select pg_notify($1, $2)', [CHANNEL, text ? `${channel} ${text}` : channel]).then(() => {})
   if (!url) {
@@ -57,11 +58,11 @@ export async function open(url: string, dir: string): Promise<Db> {
   }
   const { default: pg } = await import('pg')
   pg.types.setTypeParser(20, Number) // slots, places and times all fit
-  const pool = new pg.Pool({ connectionString: url, max: 10, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 10_000, keepAlive: true })
+  const pool = new pg.Pool({ connectionString: url, max: 10, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 10_000, keepAlive: true, options: `-c search_path=${space}` })
   pool.on('error', () => {})
   const q = async <T extends Row>(sql: string, params: unknown[] = []) => (await pool.query<T>(sql, params)).rows
   // Two instances can start at the same moment.
-  await (async () => { const c = await pool.connect(); try { await c.query('select pg_advisory_lock(7100)'); await c.query(SCHEMA) } finally { await c.query('select pg_advisory_unlock(7100)').catch(() => {}); c.release() } })()
+  await (async () => { const c = await pool.connect(); try { await c.query('select pg_advisory_lock(7100)'); await c.query(`create schema if not exists ${space}`); await c.query(SCHEMA) } finally { await c.query('select pg_advisory_unlock(7100)').catch(() => {}); c.release() } })()
   let closing = false, ear: PoolClient | null = null, place: PoolClient | null = null
   const listen = async () => {
     if (closing) return

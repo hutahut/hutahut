@@ -4,7 +4,7 @@ import type { Ix, Meta } from './tx.ts'
 import { SYSTEM } from './tx.ts'
 
 /** The address that the program has on every network. Its key made it, and nobody else can put a program there. */
-export const PROGRAM_ID = '6UJX9LYYKfJ2BEZvQcim1UDXV5tzCQmf4RTzCJ5Mks7m'
+export const PROGRAM_ID = 'DH5tr5mtCANj7hWdURnaoQjw6LYJ9gZ6RtcNNhStwb9b'
 export type Network = 'mainnet' | 'devnet'
 export const USDC: Record<Network, string> = { mainnet: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', devnet: '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU' }
 export const GENESIS: Record<Network, string> = { mainnet: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d', devnet: 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG' }

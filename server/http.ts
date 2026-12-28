@@ -79,7 +79,7 @@ export function http(s: Service) {
       if (Array.isArray(b) || !RPC.has(b?.method) || !Array.isArray(b.params ?? [])) throw new Refusal('VALIDATION', 'This method is not passed on. Use an RPC server of your own.')
       if (b.method === 'getMultipleAccounts' && (b.params?.[0]?.length ?? 0) > 100) throw new Refusal('VALIDATION', 'At most 100 accounts.')
       calm(`rpc ${c.from}`, 1, config.burst * 1.5, config.burst / 7)
-      try { return { jsonrpc: '2.0', id: b.id ?? 1, result: await s.rpc.call(b.method, b.params ?? [], 2) } } catch (e) { if (e instanceof RpcError) return { jsonrpc: '2.0', id: b.id ?? 1, error: { code: e.code, message: e.message, data: e.data } }; throw e }
+      try { return { jsonrpc: '2.0', id: b.id ?? 1, result: b.method === 'sendTransaction' ? await s.rpc.submit(b.params ?? []) : await s.rpc.call(b.method, b.params ?? [], 2) } } catch (e) { if (e instanceof RpcError) return { jsonrpc: '2.0', id: b.id ?? 1, error: { code: e.code, message: e.message, data: e.data } }; throw e }
     }],
   ]
 

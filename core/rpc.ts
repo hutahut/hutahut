@@ -22,6 +22,9 @@ const bytes = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)
 export const base64 = (b: Uint8Array) => { let s = ''; for (let i = 0; i < b.length; i += 4096) s += String.fromCharCode(...b.subarray(i, i + 4096)); return btoa(s) }
 const wait = (ms: number) => new Promise<void>((ok) => { setTimeout(ok, ms) })
 
+/** The least that is offered for a compute unit, in micro-lamports. Servers often say that others paid nothing, and then a transaction waits behind everybody. For a usual call this is about 0.000002 SOL. */
+const FLOOR = 50_000
+
 export class Rpc {
   urls: string[]
   private from = 0
@@ -111,8 +114,14 @@ export class Rpc {
     if (v.err) throw refused(v.err, v.logs)
     return { units: v.unitsConsumed ?? 0, logs: v.logs ?? [] }
   }
+  /** One server takes it and says whether it can work. The others get it too, and nobody waits for them: a single server loses a transaction now and then, and the same signature lands only once. */
+  async submit(params: unknown[]): Promise<string> {
+    const signature = await this.call<string>('sendTransaction', params), first = this.from
+    this.urls.forEach((url, i) => { if (i !== first && (this.rests[i] ?? 0) <= Date.now()) void fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'sendTransaction', params: [params[0], { encoding: 'base64', skipPreflight: true, maxRetries: 3 }] }), signal: AbortSignal.timeout(this.timeout) }).then((r) => r.arrayBuffer()).catch(() => {}) })
+    return signature
+  }
   async send(tx: Uint8Array): Promise<string> {
-    try { return await this.call<string>('sendTransaction', [base64(tx), { encoding: 'base64', preflightCommitment: 'confirmed', maxRetries: 3 }]) } catch (e) {
+    try { return await this.submit([base64(tx), { encoding: 'base64', preflightCommitment: 'confirmed', maxRetries: 3 }]) } catch (e) {
       if (e instanceof RpcError && (e.data as { err?: unknown } | undefined)?.err) throw refused((e.data as { err: unknown }).err, (e.data as { logs?: string[] }).logs ?? null)
       throw e
     }
@@ -136,8 +145,8 @@ export class Rpc {
   async price(writable: string[] = []): Promise<bigint> {
     try {
       const all = (await this.call<{ prioritizationFee: number }[]>('getRecentPrioritizationFees', [writable.slice(0, 100)], 1)).map((x) => x.prioritizationFee).sort((a, b) => a - b)
-      return BigInt(Math.min(200_000, Math.max(1_000, all[Math.floor(all.length * 0.75)] ?? 0)))
-    } catch { return 10_000n }
+      return BigInt(Math.min(200_000, Math.max(FLOOR, all[Math.floor(all.length * 0.75)] ?? 0)))
+    } catch { return BigInt(FLOOR) }
   }
 }
 /** The refusal that a failed transaction stands for. */

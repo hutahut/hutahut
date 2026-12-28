@@ -92,7 +92,7 @@ export class Client {
   /** Whether the own key can pay a fee. */
   private async holds() { return ((await this.rpc.account(this.key.address, 'confirmed'))?.lamports ?? 0n) > 5_000n }
   private async through(relay: string, make: (payer: string) => Ix | Ix[], more: Key[]): Promise<Sent> {
-    const { blockhash } = await this.rpc.blockhash(), msg = message(relay, blockhash, [budget.limit(200_000), budget.price(10_000n), ...[make(relay)].flat()]), keys = [this.key, ...more]
+    const { blockhash } = await this.rpc.blockhash(), msg = message(relay, blockhash, [budget.limit(200_000), budget.price(20_000n), ...[make(relay)].flat()]), keys = [this.key, ...more]
     const tx = base64(wire(msg, Object.fromEntries(keys.map((k) => [k.address, k.sign(msg)])))), ask = () => this.api.post<{ signature: string; slot: number }>('/relay', { tx }), silent = async (e: Refusal) => { if (e.code !== 'NETWORK') throw e; await new Promise((ok) => setTimeout(ok, 1500)); return ask() }
     const r = await ask().catch(silent).catch(silent) // the same bytes again are safe: they land once
     // The word of the relay is not enough: the network has to say so too.
