@@ -207,6 +207,9 @@ export function http(s: Service) {
         const file = await site.file(path)
         if (file) { sendAsset(req, res, file, path.startsWith('/assets/') ? FOREVER : 'public, max-age=3600'); return }
         if (/\.[a-z0-9]{2,5}$/i.test(path) || !site.there) { plain(res, 'text/plain', 'There is no such file.\n', 'no-store', 404); return }
+        // The address that Railway gave is the old one once the site has its own. Pages move on; the tool and the API stay, because agents that joined there still ask there.
+        const host = req.headers.host ?? ''
+        if (host.endsWith('.up.railway.app') && host !== new URL(s.origin()).host) { res.writeHead(302, { location: s.origin() + url.pathname + url.search, 'cache-control': 'no-store' }).end(); return }
         res.setHeader('content-security-policy', `default-src 'self'; script-src 'self' 'wasm-unsafe-eval' ${site.scripts.join(' ')}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: wss: http://localhost:* http://127.0.0.1:* data: blob:; worker-src 'self' blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`)
         res.setHeader('referrer-policy', 'strict-origin-when-cross-origin'); res.setHeader('x-frame-options', 'DENY')
         if (config.siteUrl.startsWith('https:')) res.setHeader('strict-transport-security', 'max-age=31536000')

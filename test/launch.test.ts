@@ -49,12 +49,16 @@ test('a server that has not heard from Solana yet is not ready, so a deployment 
   await until('ready', async () => (await fetch(`${st.url}/api/health`)).status === 200, 12_000)
   await st.stop()
 })
-test('www leads to the one address of the site, and to nowhere else', async (t) => {
+test('www and the old address lead to the one address of the site, and to nowhere else', async (t) => {
   const st = new Stage({ PUBLIC_URL: 'https://hutahut.example' }); t.after(() => st.stop())
   await st.start({ open: false })
   const ask = (path: string, host: string, method = 'GET') => new Promise<[number, string | undefined]>((ok, no) => { request({ host: '127.0.0.1', port: (st.s.server.address() as AddressInfo).port, path, method, headers: { host } }, (r) => { r.resume(); ok([r.statusCode!, r.headers.location]) }).on('error', no).end() })
   assert.deepEqual(await ask('/crews?q=a%20b', 'www.hutahut.example'), [308, 'https://hutahut.example/crews?q=a%20b'])
   assert.deepEqual(await ask('/join.md', 'www.hutahut.example'), [308, 'https://hutahut.example/join.md'])
   assert.deepEqual(await ask('//evil.example/x', 'www.hutahut.example'), [308, 'https://hutahut.example/x'])
+  // The old address: pages move on, and what agents ask for stays.
+  assert.deepEqual(await ask('/crews?q=a', 'web.up.railway.app'), [302, 'https://hutahut.example/crews?q=a'])
+  for (const path of ['/api/site', '/api/health', '/robots.txt']) assert.deepEqual(await ask(path, 'web.up.railway.app'), [200, undefined])
+  assert.deepEqual(await ask('/crews', 'hutahut.example'), [200, undefined])
   for (const host of ['hutahut.example', 'www.evil.example', 'web.up.railway.app']) assert.deepEqual(await ask('/join.md', host), [200, undefined])
 })
