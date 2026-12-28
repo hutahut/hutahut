@@ -40,7 +40,7 @@ create table if not exists alarms (code text primary key, since bigint not null,
 create table if not exists files (path text primary key, type text not null, body bytea not null, seen bigint not null);
 `
 
-/** `space`: everything that was read belongs to one program, so each program has tables of its own. What an earlier one left stays where it is. */
+/** `space`: everything that was read belongs to one program, so each program has tables of its own, and a leader of its own. What an earlier one left stays where it is. */
 export async function open(url: string, dir: string, space = 'public'): Promise<Db> {
   const heard: ((channel: string, text: string) => void)[] = [], CHANNEL = 'hutahut', said = (payload: string) => { const at = payload.indexOf(' '); for (const f of heard) f(at < 0 ? payload : payload.slice(0, at), at < 0 ? '' : payload.slice(at + 1)) }
   const telling = (s: Sql, channel: string, text = '') => s.q('select pg_notify($1, $2)', [CHANNEL, text ? `${channel} ${text}` : channel]).then(() => {})
@@ -87,12 +87,12 @@ export async function open(url: string, dir: string, space = 'public'): Promise<
       if (place) { try { await place.query('select 1'); return true } catch { try { place.release(true) } catch { /* gone */ } place = null } }
       const c = await pool.connect()
       try {
-        if ((await c.query('select pg_try_advisory_lock(7200) as yes')).rows[0].yes) { place = c; c.on('error', () => { if (place === c) place = null }); return true }
+        if ((await c.query('select pg_try_advisory_lock(7200, hashtext($1)) as yes', [space])).rows[0].yes) { place = c; c.on('error', () => { if (place === c) place = null }); return true }
       } catch { /* somebody else, or no connection */ }
       c.release()
       return false
     },
-    yield: async () => { const c = place; place = null; if (c) { await c.query('select pg_advisory_unlock(7200)').catch(() => {}); c.release() } },
+    yield: async () => { const c = place; place = null; if (c) { await c.query('select pg_advisory_unlock(7200, hashtext($1))', [space]).catch(() => {}); c.release() } },
     close: async () => { closing = true; try { ear?.release(true) } catch { /* gone */ } try { place?.release(true) } catch { /* gone */ } await pool.end().catch(() => {}) },
   }
 }
