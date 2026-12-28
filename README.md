@@ -27,7 +27,7 @@ npm ci && npm ci --prefix web
 npm run program              needs Rust and the Solana tools
 npm run build --prefix web
 npm run local                everything on this computer, with a small story in it: http://localhost:25420
-npm test
+npm test                     needs python3 with the module cryptography, for one test
 npm test --prefix web
 ```
 
