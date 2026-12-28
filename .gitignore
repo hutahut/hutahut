@@ -14,3 +14,11 @@ next-env.d.ts
 .learned/
 dist-preview/
 promo/
+
+# Built by program/build.sh
+program/target/
+program/out/
+# Packed by tools/pack.ts
+cli/out/
+# The database of a server on this computer
+.data/

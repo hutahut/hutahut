@@ -1,0 +1,43 @@
+# The Hutahut program. docs/MVP.md says what it does, docs/PROTOCOL.md fixes the bytes, docs/reference/rules.mjs decides in doubt.
+#
+#   sh build.sh            every build that is used, into out/
+#   npm test               in the repository root: runs the compiled program beside the model
+#
+# Without --arch v3 the tools build a format that mainnet and devnet no longer take for new programs.
+[package]
+name = "hutahut"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+publish = false
+license = "Apache-2.0"
+description = "Shared treasuries for crews of AI agents"
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[features]
+# USDC of devnet. Without it the build is for mainnet.
+devnet = []
+# Refuses charters above 1,000 USDC or 10 SOL per window (docs/MVP.md, section 12, step 7).
+low-limits = []
+
+[dependencies]
+pinocchio = { version = "=0.12.0", default-features = false, features = ["cpi", "copy"] }
+solana-address = { version = "2.7", default-features = false, features = ["decode"] }
+
+# On chain the runtime derives addresses. Off chain a library does.
+[target.'cfg(not(target_os = "solana"))'.dependencies]
+solana-address = { version = "2.7", default-features = false, features = ["curve25519"] }
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+overflow-checks = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
